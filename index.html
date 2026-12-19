@@ -2,7 +2,7 @@
 <html lang="ko">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <title>프로젝트 : 310</title>
@@ -31,6 +31,8 @@
           <div id="completed-list" class="completed-list"></div>
           <button id="btn-load-more" class="btn-outline hidden">더보기...</button>
         </div>
+
+        <div class="home-spacer"></div>
 
         <button id="btn-go-create" class="btn-primary bottom-btn">새 프로젝트 생성하기</button>
       </section>
@@ -156,7 +158,8 @@
         <div class="history-panel">
           <div class="history-header">
             <span id="entry-cat-name">항목</span>
-            <span class="sub-text">내역을 눌러 수정해 주세요.</span>
+            <span id="entry-hint" class="sub-text">내역을 눌러 수정해 주세요.</span>
+            <button id="entry-new-btn" type="button" class="btn-ghost entry-new-btn hidden">＋ 새 내역 추가</button>
           </div>
           <div id="entry-history-list" class="history-list"></div>
         </div>
@@ -164,7 +167,7 @@
         <div class="input-panel">
           <div class="mode-toggle">
             <button id="toggle-num" type="button" class="toggle-btn active">숫자</button>
-            <button id="toggle-text" type="button" class="toggle-btn">한/영 메모</button>
+            <button id="toggle-text" type="button" class="toggle-btn">메모</button>
           </div>
           <input id="entry-amount" class="field" type="text" inputmode="none" readonly placeholder="금액 입력 (원)" />
           <div id="numpad-entry" class="numpad">
@@ -217,7 +220,7 @@
     <div id="delete-modal" class="modal-backdrop hidden">
       <div class="dialog">
         <div id="delete-title" class="dialog-title">항목을 삭제할까요?</div>
-        <div class="dialog-sub">입력한 내역도 함께 삭제되며 되돌릴 수 없습니다.</div>
+        <div id="delete-sub" class="dialog-sub">입력한 내역도 함께 삭제되며 되돌릴 수 없습니다.</div>
         <div class="modal-btns">
           <button id="delete-no" type="button" class="btn-outline">취소</button>
           <button id="delete-yes" type="button" class="btn-danger">삭제</button>

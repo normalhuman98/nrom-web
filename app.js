@@ -42,6 +42,7 @@ function save() {
 function showToast(msg) {
   const el = document.getElementById("toast");
   el.textContent = msg;
+  el.classList.toggle("toast-top", !document.getElementById("entry-modal").classList.contains("hidden"));
   el.classList.remove("hidden");
   clearTimeout(window.__toastTimer);
   window.__toastTimer = setTimeout(() => el.classList.add("hidden"), 2200);
@@ -139,9 +140,18 @@ function renderHome() {
     }).join("");
     listEl.querySelectorAll(".completed-item").forEach((el) => {
       el.onclick = () => {
+        if (Date.now() - (el._lpAt || 0) < 800) return;
         viewingProjectId = el.dataset.id;
         goScreen("record");
       };
+      bindLongPress(el, () => {
+        const p = state.completedProjects.find((x) => x.id === el.dataset.id);
+        if (!p) return;
+        pendingDelete = { type: "project", id: p.id };
+        document.getElementById("delete-title").textContent = `‘${p.name}’ 프로젝트를 삭제할까요?`;
+        document.getElementById("delete-sub").textContent = "프로젝트의 모든 기록이 삭제되며 되돌릴 수 없습니다.";
+        document.getElementById("delete-modal").classList.remove("hidden");
+      });
     });
   }
 
@@ -443,7 +453,7 @@ document.getElementById("end-yes").onclick = () => {
 
 function bindLongPress(el, cb) {
   let timer;
-  const start = () => { timer = setTimeout(cb, 500); };
+  const start = () => { timer = setTimeout(() => { el._lpAt = Date.now(); cb(); }, 500); };
   const clear = () => clearTimeout(timer);
   el.addEventListener("touchstart", start, { passive: true });
   el.addEventListener("touchend", clear);
@@ -490,7 +500,7 @@ function renderCategory() {
         });
       };
 
-      right.onclick = () => openEntryModal(group.id, item.id, null);
+      right.onclick = () => openEntryModal(group.id, item.id);
 
       if (!proj.ended) {
         bindLongPress(row, () => {
@@ -543,19 +553,33 @@ document.getElementById("ctx-rename").onclick = () => {
   });
 };
 
+let pendingDelete = null;
+
 document.getElementById("ctx-delete").onclick = () => {
   const found = findCtxItem();
   document.getElementById("context-modal").classList.add("hidden");
   if (!found) return;
+  pendingDelete = { type: "item" };
   document.getElementById("delete-title").textContent = `‘${found.item.name}’ 항목을 삭제할까요?`;
+  document.getElementById("delete-sub").textContent = "입력한 내역도 함께 삭제되며 되돌릴 수 없습니다.";
   document.getElementById("delete-modal").classList.remove("hidden");
 };
 document.getElementById("delete-no").onclick = () => {
+  pendingDelete = null;
   document.getElementById("delete-modal").classList.add("hidden");
 };
 document.getElementById("delete-yes").onclick = () => {
-  const found = findCtxItem();
+  const pd = pendingDelete;
+  pendingDelete = null;
   document.getElementById("delete-modal").classList.add("hidden");
+  if (!pd) return;
+  if (pd.type === "project") {
+    state.completedProjects = state.completedProjects.filter((p) => p.id !== pd.id);
+    save();
+    renderHome();
+    return;
+  }
+  const found = findCtxItem();
   if (!found) return;
   found.group.items = found.group.items.filter((i) => i.id !== found.item.id);
   save();
@@ -604,6 +628,18 @@ if (window.visualViewport) {
 }
 syncViewport();
 
+// 팝업 가로 길이 = 화면 폭 × DIALOG_RATIO (0.8 = 80%). 이 숫자만 바꾸면 모든 팝업 크기가 바뀝니다.
+const DIALOG_RATIO = 0.8;
+function syncDialogScale() {
+  const w = window.innerWidth * DIALOG_RATIO;
+  const z = Math.min(1.6, Math.max(0.8, w / 340));
+  const root = document.documentElement.style;
+  root.setProperty("--dz", String(z));
+  root.setProperty("--dw", `${w}px`);
+}
+window.addEventListener("resize", syncDialogScale);
+syncDialogScale();
+
 function setEntryMode(mode) {
   const isNum = mode === "num";
   document.getElementById("toggle-num").classList.toggle("active", isNum);
@@ -611,7 +647,8 @@ function setEntryMode(mode) {
   document.getElementById("entry-amount").classList.toggle("hidden", !isNum);
   document.getElementById("numpad-entry").classList.toggle("hidden", !isNum);
   document.getElementById("entry-memo").classList.toggle("hidden", isNum);
-  if (!isNum) document.getElementById("entry-memo").focus();
+  // 메모 칸은 자동으로 포커스하지 않음 (눌렀을 때 화면이 확대/이동되는 것 방지)
+  if (isNum) document.getElementById("entry-memo").blur();
 }
 
 function updateEntryPreview() {
@@ -620,13 +657,36 @@ function updateEntryPreview() {
   document.getElementById("entry-preview").textContent = `금액: ${fmtWon(amt)} · 메모: ${memo}`;
 }
 
-function openEntryModal(groupId, itemId, entryId) {
+function getEntryTarget() {
   const proj = getViewingProject();
-  const group = proj.categories[currentCatType].find((g) => g.id === groupId);
-  const item = group.items.find((i) => i.id === itemId);
-  activeEntryCtx = { groupId, itemId, entryId };
+  if (!proj || !activeEntryCtx) return null;
+  const group = proj.categories[currentCatType].find((g) => g.id === activeEntryCtx.groupId);
+  const item = group && group.items.find((i) => i.id === activeEntryCtx.itemId);
+  return item ? { proj, group, item } : null;
+}
 
-  document.getElementById("entry-cat-name").textContent = item.name;
+// 수정 중인 내역 표시 + '새 내역 추가' 버튼 보이기/숨기기
+function setEditingEntry(entryId) {
+  activeEntryCtx.entryId = entryId || null;
+  document.getElementById("entry-new-btn").classList.toggle("hidden", !entryId);
+  document.getElementById("entry-hint").textContent = entryId ? "선택한 내역을 수정하는 중이에요." : "내역을 눌러 수정해 주세요.";
+  document.querySelectorAll("#entry-history-list .history-item").forEach((el) => {
+    el.classList.toggle("selected", !!entryId && el.dataset.eid === entryId);
+  });
+}
+
+function resetEntryForm() {
+  document.getElementById("entry-amount").value = "";
+  document.getElementById("entry-memo").value = "";
+  setEditingEntry(null);
+  updateEntryPreview();
+  setEntryMode("num");
+}
+
+function renderEntryHistory() {
+  const t = getEntryTarget();
+  if (!t) return;
+  const { proj, item } = t;
   const hList = document.getElementById("entry-history-list");
   const sorted = [...item.entries].sort((a, b) => (a.date > b.date ? 1 : -1));
   hList.innerHTML = sorted.length
@@ -642,29 +702,41 @@ function openEntryModal(groupId, itemId, entryId) {
     el.onclick = () => {
       if (proj.ended) return showToast("종료된 프로젝트는 수정할 수 없습니다.");
       const target = item.entries.find((e) => e.id === el.dataset.eid);
-      activeEntryCtx.entryId = target.id;
+      if (!target) return;
       document.getElementById("entry-amount").value = target.amount.toLocaleString();
       document.getElementById("entry-memo").value = target.memo || "";
+      setEditingEntry(target.id);
       updateEntryPreview();
       setEntryMode("num");
     };
   });
-
-  if (entryId) {
-    const target = item.entries.find((e) => e.id === entryId);
-    document.getElementById("entry-amount").value = target.amount.toLocaleString();
-    document.getElementById("entry-memo").value = target.memo || "";
-  } else {
-    document.getElementById("entry-amount").value = "";
-    document.getElementById("entry-memo").value = "";
-  }
-
-  document.querySelector(".input-panel").classList.toggle("hidden", proj.ended);
-  updateEntryPreview();
-  document.getElementById("entry-modal").classList.remove("hidden");
-  if (!proj.ended) setEntryMode("num");
+  setEditingEntry(activeEntryCtx.entryId);
   hList.scrollTop = hList.scrollHeight;
 }
+
+function openEntryModal(groupId, itemId) {
+  const proj = getViewingProject();
+  const group = proj.categories[currentCatType].find((g) => g.id === groupId);
+  const item = group.items.find((i) => i.id === itemId);
+  activeEntryCtx = { groupId, itemId, entryId: null };
+
+  document.getElementById("entry-cat-name").textContent = item.name;
+  document.querySelector(".input-panel").classList.toggle("hidden", proj.ended);
+  document.getElementById("entry-modal").classList.remove("hidden");
+  syncViewport();
+  renderEntryHistory();
+  resetEntryForm();
+}
+
+function closeEntryModal() {
+  document.getElementById("entry-memo").blur();
+  document.getElementById("entry-modal").classList.add("hidden");
+}
+
+document.getElementById("entry-new-btn").onclick = () => {
+  resetEntryForm();
+  renderEntryHistory();
+};
 
 document.getElementById("toggle-num").onclick = () => setEntryMode("num");
 document.getElementById("toggle-text").onclick = () => setEntryMode("text");
@@ -679,33 +751,36 @@ document.querySelectorAll("#numpad-entry .pad-key").forEach((btn) => {
 
 document.getElementById("entry-memo").addEventListener("input", updateEntryPreview);
 
-document.getElementById("entry-cancel").onclick = () => {
-  document.getElementById("entry-modal").classList.add("hidden");
-};
+document.getElementById("entry-cancel").onclick = closeEntryModal;
+
 document.getElementById("entry-confirm").onclick = () => {
-  const proj = getViewingProject();
-  if (!proj || proj.ended) return;
+  const t = getEntryTarget();
+  if (!t || t.proj.ended) return;
+  const { item } = t;
   const amt = parseNum(document.getElementById("entry-amount").value);
   const memo = document.getElementById("entry-memo").value.trim().slice(0, 10);
+  const editing = !!activeEntryCtx.entryId;
+
   if (!amt) {
+    // 새 내역을 아무것도 안 적고 확인 → 창 닫기
+    if (!editing && !memo) { closeEntryModal(); return; }
     showToast("금액을 입력해 주세요.");
     return;
   }
-  const group = proj.categories[currentCatType].find((g) => g.id === activeEntryCtx.groupId);
-  const item = group.items.find((i) => i.id === activeEntryCtx.itemId);
 
-  if (activeEntryCtx.entryId) {
+  if (editing) {
     const target = item.entries.find((e) => e.id === activeEntryCtx.entryId);
-    if (target) {
-      target.amount = amt;
-      target.memo = memo;
-    }
+    if (target) { target.amount = amt; target.memo = memo; }
   } else {
     item.entries.push({ id: crypto.randomUUID(), amount: amt, memo, date: new Date().toISOString() });
   }
   save();
-  document.getElementById("entry-modal").classList.add("hidden");
   renderCategory();
+  // 저장 후에도 창은 유지 → 다음 내역 입력 (한 번 더 확인을 누르면 닫힘)
+  activeEntryCtx.entryId = null;
+  resetEntryForm();
+  renderEntryHistory();
+  showToast(editing ? "수정했어요." : "저장했어요.");
 };
 
 document.querySelectorAll(".btn-back").forEach((btn) => {

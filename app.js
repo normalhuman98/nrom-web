@@ -47,6 +47,10 @@ function showToast(msg) {
   window.__toastTimer = setTimeout(() => el.classList.add("hidden"), 2200);
 }
 
+function esc(s) {
+  return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+
 function fmtWon(n) {
   return `${Number(n || 0).toLocaleString()}원`;
 }
@@ -126,7 +130,7 @@ function renderHome() {
       return `
         <div class="completed-item" data-id="${p.id}">
           <div>
-            <div class="name">${p.name}</div>
+            <div class="name">${esc(p.name)}</div>
             <div class="meta">${p.startDate} ~ ${p.endDate}</div>
           </div>
           ${ok}
@@ -384,8 +388,12 @@ function renderRecord() {
   document.getElementById("rec-start-amt").textContent = fmtWon(proj.startAmount);
   document.getElementById("rec-current-amt").textContent = fmtWon(current);
   document.getElementById("rec-target-amt").textContent = fmtWon(proj.targetAmount);
-  document.getElementById("rec-income-sum").textContent = `+${fmtWon(inc)}`;
-  document.getElementById("rec-expense-sum").textContent = `-${fmtWon(exp)}`;
+  const incEl = document.getElementById("rec-income-sum");
+  const expEl = document.getElementById("rec-expense-sum");
+  incEl.textContent = `+${fmtWon(inc)}`;
+  expEl.textContent = `-${fmtWon(exp)}`;
+  incEl.classList.toggle("long", incEl.textContent.length > 13);
+  expEl.classList.toggle("long", expEl.textContent.length > 13);
 
   const today = todayStr();
   const baseStart = today > proj.startDate ? today : proj.startDate;
@@ -466,7 +474,7 @@ function renderCategory() {
       const row = document.createElement("div");
       row.className = "cat-row";
       row.innerHTML = `
-        <div class="cat-half cat-left">${item.name}</div>
+        <div class="cat-half cat-left">${esc(item.name)}</div>
         <div class="cat-half cat-right">${fmtWon(sum)}</div>
       `;
 
@@ -475,12 +483,11 @@ function renderCategory() {
 
       left.onclick = () => {
         if (proj.ended) return showToast("종료된 프로젝트는 수정할 수 없습니다.");
-        const next = prompt("새 항목 이름을 입력해 주세요.", item.name);
-        if (next && next.trim()) {
-          item.name = next.trim();
+        askName("항목 이름 변경", item.name, (v) => {
+          item.name = v;
           save();
           renderCategory();
-        }
+        });
       };
 
       right.onclick = () => openEntryModal(group.id, item.id, null);
@@ -500,12 +507,11 @@ function renderCategory() {
       addBtn.className = "cat-add-btn";
       addBtn.textContent = "(+) 추가";
       addBtn.onclick = () => {
-        const name = prompt("추가할 항목 이름을 입력해 주세요.");
-        if (name && name.trim()) {
-          group.items.push({ id: crypto.randomUUID(), name: name.trim(), entries: [] });
+        askName("추가할 항목 이름", "", (v) => {
+          group.items.push({ id: crypto.randomUUID(), name: v, entries: [] });
           save();
           renderCategory();
-        }
+        });
       };
       gEl.appendChild(addBtn);
     }
@@ -517,26 +523,86 @@ function renderCategory() {
 document.getElementById("ctx-close").onclick = () => {
   document.getElementById("context-modal").classList.add("hidden");
 };
-document.getElementById("ctx-rename").onclick = () => {
+function findCtxItem() {
   const proj = getViewingProject();
+  if (!proj || !contextMenuCtx) return null;
   const group = proj.categories[currentCatType].find((g) => g.id === contextMenuCtx.groupId);
+  if (!group) return null;
   const item = group.items.find((i) => i.id === contextMenuCtx.itemId);
+  return item ? { group, item } : null;
+}
+
+document.getElementById("ctx-rename").onclick = () => {
+  const found = findCtxItem();
   document.getElementById("context-modal").classList.add("hidden");
-  const next = prompt("새 항목 이름을 입력해 주세요.", item.name);
-  if (next && next.trim()) {
-    item.name = next.trim();
+  if (!found) return;
+  askName("항목 이름 변경", found.item.name, (v) => {
+    found.item.name = v;
     save();
     renderCategory();
-  }
+  });
 };
+
 document.getElementById("ctx-delete").onclick = () => {
-  const proj = getViewingProject();
-  const group = proj.categories[currentCatType].find((g) => g.id === contextMenuCtx.groupId);
-  group.items = group.items.filter((i) => i.id !== contextMenuCtx.itemId);
-  save();
+  const found = findCtxItem();
   document.getElementById("context-modal").classList.add("hidden");
+  if (!found) return;
+  document.getElementById("delete-title").textContent = `‘${found.item.name}’ 항목을 삭제할까요?`;
+  document.getElementById("delete-modal").classList.remove("hidden");
+};
+document.getElementById("delete-no").onclick = () => {
+  document.getElementById("delete-modal").classList.add("hidden");
+};
+document.getElementById("delete-yes").onclick = () => {
+  const found = findCtxItem();
+  document.getElementById("delete-modal").classList.add("hidden");
+  if (!found) return;
+  found.group.items = found.group.items.filter((i) => i.id !== found.item.id);
+  save();
   renderCategory();
 };
+
+// 이름 입력 모달 (기본 prompt 대체)
+let nameCb = null;
+function askName(title, initial, cb) {
+  nameCb = cb;
+  document.getElementById("name-modal-title").textContent = title;
+  const input = document.getElementById("name-modal-input");
+  input.value = initial || "";
+  document.getElementById("name-modal").classList.remove("hidden");
+  syncViewport();
+  setTimeout(() => { input.focus(); input.select(); }, 60);
+}
+function closeNameModal() {
+  document.getElementById("name-modal").classList.add("hidden");
+  document.getElementById("name-modal-input").blur();
+  nameCb = null;
+}
+document.getElementById("name-cancel").onclick = closeNameModal;
+document.getElementById("name-confirm").onclick = () => {
+  const v = document.getElementById("name-modal-input").value.trim();
+  if (!v) { showToast("이름을 입력해 주세요."); return; }
+  const cb = nameCb;
+  closeNameModal();
+  if (cb) cb(v);
+};
+document.getElementById("name-modal-input").addEventListener("keydown", (e) => {
+  if (e.key === "Enter") { e.preventDefault(); document.getElementById("name-confirm").click(); }
+});
+
+// 키보드가 올라와도 모달이 가려지지 않게 '보이는 영역'에 맞추기
+function syncViewport() {
+  const vv = window.visualViewport;
+  const root = document.documentElement.style;
+  if (!vv) return;
+  root.setProperty("--vvh", `${vv.height}px`);
+  root.setProperty("--vvt", `${vv.offsetTop}px`);
+}
+if (window.visualViewport) {
+  window.visualViewport.addEventListener("resize", syncViewport);
+  window.visualViewport.addEventListener("scroll", syncViewport);
+}
+syncViewport();
 
 function setEntryMode(mode) {
   const isNum = mode === "num";
@@ -567,7 +633,7 @@ function openEntryModal(groupId, itemId, entryId) {
     ? sorted.map((e) => `
         <div class="history-item" data-eid="${e.id}">
           <span>${fmtWon(e.amount)}</span>
-          <span class="h-memo">${e.memo || "-"}</span>
+          <span class="h-memo">${esc(e.memo || "-")}</span>
         </div>
       `).join("")
     : `<div class="sub-text" style="text-align:center;padding:12px 0;">아직 기록이 없습니다.</div>`;

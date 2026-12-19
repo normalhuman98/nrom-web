@@ -654,3 +654,130 @@ input, textarea, select, .field {
 /* 기타 확인 모달 */
 .dialog-title { font-size: 23px; }
 .toast { font-size: 20px; padding: 13px 18px; }
+
+/* ============================================================
+   가독성·사용성 개선 (최종 덮어쓰기 블록)
+   ============================================================ */
+
+/* 한글 단어 중간에서 줄바꿈되지 않게 */
+body {
+  word-break: keep-all;
+  overflow-wrap: break-word;
+}
+input, textarea { word-break: normal; }
+
+/* 상단 노치/상태바 영역 */
+.app {
+  padding: calc(16px + env(safe-area-inset-top)) 14px calc(20px + env(safe-area-inset-bottom));
+}
+.toast { bottom: calc(24px + env(safe-area-inset-bottom)); max-width: 90%; text-align: center; }
+
+/* 작게 남아 있던 글씨 키우기 */
+.mini-label { font-size: 18px; }
+.date-btn { gap: 4px; }
+.date-btn span:last-child { font-size: 24px; }
+.cal-title { font-size: 24px; }
+.cal-nav { font-size: 20px; padding: 8px 14px; }
+.cal-guide { font-size: 19px; margin-bottom: 10px; }
+.cal-weekdays { font-size: 18px; }
+.cal-day { font-size: 22px; }
+.cal-day:disabled { color: #c3c8d0; }
+.plan-badge { font-size: 21px; padding: 14px 12px; line-height: 1.4; }
+.error-text { font-size: 20px; min-height: 28px; }
+.history-header { flex-direction: column; align-items: flex-start; gap: 2px; }
+.history-header .sub-text { font-size: 19px; margin-top: 0; }
+.dialog-sub { font-size: 19px; color: var(--sub); text-align: center; line-height: 1.5; }
+
+/* 선택된 입력 칸이 분명히 보이게 */
+.field.active-input {
+  border-color: var(--primary);
+  background: #f9fafb;
+  box-shadow: 0 0 0 4px rgba(17, 24, 39, 0.18);
+}
+
+/* 생성 화면: 시작하기 버튼을 항상 화면 아래에 보이게 */
+#screen-create .form-stack { padding-bottom: 8px; }
+#btn-create-submit {
+  position: sticky;
+  bottom: calc(8px + env(safe-area-inset-bottom));
+  z-index: 5;
+  box-shadow: 0 -10px 14px 2px var(--bg);
+}
+
+/* 첫 화면: 긴 프로젝트명 대응 */
+.completed-item > div:first-child { min-width: 0; }
+.completed-item .badge-ok, .completed-item .badge-fail { flex-shrink: 0; margin-left: 10px; }
+
+/* 기록 화면: 프로젝트명 + 기간 (이름이 잘리지 않게 세로로) */
+.summary-line {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+.summary-title { white-space: normal; overflow: visible; text-overflow: clip; }
+.summary-period { font-size: 21px; }
+
+/* 기록 화면: 시작/현재/목표 금액 (세로 행으로) */
+.status-nums { flex-direction: column; gap: 8px; }
+.status-nums span {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+}
+.status-nums strong { display: inline; margin-top: 0; font-size: 30px; text-align: right; }
+
+/* 벌었어요 / 썼어요 큰 버튼 안 금액 */
+.big-sum { font-size: 22px; white-space: nowrap; letter-spacing: -0.02em; }
+.big-sum.long { font-size: 17px; }
+#screen-record .big-card-btn { min-height: 180px; }
+
+/* 가이드라인: 라벨 위, 내용 아래 */
+.guideline-line { flex-direction: column; align-items: flex-start; gap: 6px; }
+.guide-value { text-align: left; font-size: 25px; line-height: 1.4; }
+
+/* 금액·메모 입력 모달: 버튼이 잘리지 않게, 자판 키는 화면 높이에 맞춰 */
+#entry-modal,
+#name-modal {
+  inset: auto;
+  top: var(--vvt, 0px);
+  left: 0;
+  right: 0;
+  bottom: auto;
+  height: var(--vvh, 100dvh);
+}
+.entry-sheet-wrap { height: 100%; }
+.history-panel {
+  flex: 1 1 auto;
+  height: auto;
+  min-height: 90px;
+}
+.input-panel {
+  flex: 0 0 auto;
+  height: auto;
+  justify-content: flex-start;
+  gap: 10px;
+}
+#numpad-entry { flex: none; }
+#numpad-entry .pad-key { height: clamp(46px, 7.2dvh, 62px); padding: 0; }
+.input-panel .modal-btns button { padding: 12px; }
+
+/* 이름 입력 / 확인 팝업 */
+#name-modal .dialog { max-width: 360px; }
+.dialog .field { font-size: 24px !important; }
+
+/* 길게 눌렀을 때 iOS 기본 확대/복사 메뉴 방지 */
+.cat-row, .cat-half { -webkit-touch-callout: none; }
+
+/* 공백 없는 긴 이름도 잘리지 않고 줄바꿈 */
+.summary-title, .title-md, .completed-item .name, .cat-half, .history-item span, .dialog-title {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.summary-line { min-width: 0; }
+.summary-title { max-width: 100%; }
+.big-sum.long { font-size: 18px; }
+
+/* body가 별도 스크롤 영역이 되면 sticky 버튼이 고정되지 않으므로, 가로 넘침 방지는 html에만 */
+html { overflow-x: hidden; }
+body { overflow-x: visible; }

@@ -2,7 +2,7 @@
 <html lang="ko">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <title>프로젝트 : 310</title>
@@ -198,6 +198,30 @@
         <button id="ctx-rename" class="btn-outline full">이름 변경</button>
         <button id="ctx-delete" class="btn-danger full">삭제</button>
         <button id="ctx-close" class="btn-ghost full">닫기</button>
+      </div>
+    </div>
+
+    <!-- 이름 입력 모달 (prompt 대체) -->
+    <div id="name-modal" class="modal-backdrop hidden">
+      <div class="dialog">
+        <div id="name-modal-title" class="dialog-title">항목 이름</div>
+        <input id="name-modal-input" class="field" type="text" maxlength="20" placeholder="항목 이름 (최대 20자)" enterkeyhint="done" />
+        <div class="modal-btns">
+          <button id="name-cancel" type="button" class="btn-outline">취소</button>
+          <button id="name-confirm" type="button" class="btn-primary">확인</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 항목 삭제 확인 모달 -->
+    <div id="delete-modal" class="modal-backdrop hidden">
+      <div class="dialog">
+        <div id="delete-title" class="dialog-title">항목을 삭제할까요?</div>
+        <div class="dialog-sub">입력한 내역도 함께 삭제되며 되돌릴 수 없습니다.</div>
+        <div class="modal-btns">
+          <button id="delete-no" type="button" class="btn-outline">취소</button>
+          <button id="delete-yes" type="button" class="btn-danger">삭제</button>
+        </div>
       </div>
     </div>
 

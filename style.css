@@ -505,3 +505,80 @@ html, body {
 .completed-item { padding: 16px 14px; }
 .completed-item .name { font-size: 19px; }
 .completed-item .meta { font-size: 14px; }
+
+/* 하단 여백 최소화 + 항목 행 밀착 패치 */
+.app {
+  padding: 12px 14px calc(16px + env(safe-area-inset-bottom));
+  gap: 10px;
+}
+
+.screen.active {
+  gap: 10px;
+}
+
+/* 기록 화면: 카드 밀착 + 버튼 영역 확장 */
+#screen-record .card {
+  padding: 13px 14px;
+}
+
+#screen-record .big-btn-row {
+  flex: 1;
+  min-height: 190px;
+  gap: 10px;
+}
+
+#screen-record .big-card-btn {
+  height: 100%;
+  min-height: 190px;
+  padding: 16px 10px;
+}
+
+#screen-record .bottom-btn {
+  margin-top: 2px;
+  padding: 14px 16px;
+}
+
+/* 벌었어요 / 썼어요: 이름-금액 간격 좁히고 행 볼륨 키우기 */
+.cat-sections {
+  gap: 12px;
+}
+
+.cat-group {
+  gap: 6px;
+}
+
+.cat-row {
+  display: flex;
+  justify-content: flex-start;
+  align-items: center;
+  gap: 12px;
+  padding: 2px 12px;
+  min-height: 52px;
+}
+
+.cat-half {
+  padding: 12px 0;
+  font-size: 18px;
+  line-height: 1.25;
+}
+
+.cat-left {
+  flex: 0 1 auto;
+  max-width: 62%;
+  border-right: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cat-right {
+  flex: 0 0 auto;
+  margin-left: 8px;
+  text-align: left;
+  font-weight: 700;
+}
+
+.cat-add-btn {
+  padding: 12px;
+  font-size: 16px;
+}

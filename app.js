@@ -307,6 +307,14 @@ document.querySelectorAll("#numpad-create .pad-key").forEach((btn) => {
     updatePlanBadge();
   });
 });
+document.getElementById("btn-hide-numpad-create").addEventListener("pointerdown", (e) => {
+  e.preventDefault();
+  activeCreateAmtInput = null;
+  document.getElementById("input-start-amt").classList.remove("active-input");
+  document.getElementById("input-target-amt").classList.remove("active-input");
+  document.getElementById("numpad-create").classList.add("hidden");
+});
+
 
 function markInvalid(el) {
   el.classList.remove("invalid");

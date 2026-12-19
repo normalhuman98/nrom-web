@@ -440,24 +440,24 @@ button, .pad-key, .cal-day, .cat-half, .completed-item, .history-item {
   background: #f3f4f6;
 }
 
-/* === 1.5배 확대 + 로딩 2배 + 입력창 50:50 시트 === */
+/* === 1.5배 대비 -10% 조정 + 생성 키패드 내리기 버튼 === */
 html, body {
-  font-size: 28px;
+  font-size: 25px;
   -webkit-text-size-adjust: 100%;
   touch-action: manipulation;
 }
 
 input, textarea, select, .field {
-  font-size: 27px !important;
+  font-size: 24px !important;
 }
 
-/* 로딩 화면 2배 */
+/* 로딩 화면 (직전 2배 기준 -10%) */
 .splash-text {
-  font-size: 44px;
+  font-size: 40px;
   line-height: 1.45;
 }
 .splash-brand {
-  font-size: 30px;
+  font-size: 27px;
 }
 
 /* 전체 레이아웃 */
@@ -474,21 +474,21 @@ input, textarea, select, .field {
   gap: 14px;
 }
 
-.btn-back { font-size: 24px; }
-.label { font-size: 24px; }
-.title-md { font-size: 37px; line-height: 1.25; }
-.sub-text { font-size: 24px; }
-.summary-title { font-size: 33px; }
-.summary-period { font-size: 22px; }
-.status-badge { font-size: 25px; }
-.status-nums { font-size: 24px; }
-.status-nums strong { font-size: 31px; }
-.guide-label { font-size: 24px; }
-.guide-value { font-size: 25px; }
+.btn-back { font-size: 22px; }
+.label { font-size: 22px; }
+.title-md { font-size: 33px; line-height: 1.25; }
+.sub-text { font-size: 22px; }
+.summary-title { font-size: 30px; }
+.summary-period { font-size: 20px; }
+.status-badge { font-size: 23px; }
+.status-nums { font-size: 22px; }
+.status-nums strong { font-size: 28px; }
+.guide-label { font-size: 22px; }
+.guide-value { font-size: 23px; }
 
 .btn-primary, .btn-outline, .btn-danger, .btn-danger-outline, .btn-ghost {
-  font-size: 30px;
-  padding: 20px 18px;
+  font-size: 27px;
+  padding: 18px 16px;
 }
 
 /* 완료 목록: 맨 위에서부터 */
@@ -503,26 +503,26 @@ input, textarea, select, .field {
   justify-content: flex-start;
   align-content: flex-start;
 }
-.completed-item { padding: 18px 16px; }
-.completed-item .name { font-size: 30px; }
-.completed-item .meta { font-size: 22px; }
-.badge-ok, .badge-fail { font-size: 24px; }
+.completed-item { padding: 17px 15px; }
+.completed-item .name { font-size: 27px; }
+.completed-item .meta { font-size: 20px; }
+.badge-ok, .badge-fail { font-size: 22px; }
 
 /* 기록 화면 */
-#screen-record .card { padding: 16px; }
-#screen-record .big-btn-row { flex: 1; min-height: 210px; gap: 12px; }
-#screen-record .big-card-btn { aspect-ratio: auto; height: 100%; min-height: 210px; padding: 20px 12px; }
-.big-title { font-size: 39px; }
-.big-sum { font-size: 31px; }
+#screen-record .card { padding: 15px; }
+#screen-record .big-btn-row { flex: 1; min-height: 200px; gap: 12px; }
+#screen-record .big-card-btn { aspect-ratio: auto; height: 100%; min-height: 200px; padding: 18px 12px; }
+.big-title { font-size: 35px; }
+.big-sum { font-size: 28px; }
 
 /* 벌었어요 / 썼어요: 좌우 50:50 분할 */
-.page-heading { font-size: 39px; }
-.cat-group-title { font-size: 24px; }
+.page-heading { font-size: 35px; }
+.cat-group-title { font-size: 22px; }
 
 .cat-row {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  min-height: 78px;
+  min-height: 74px;
   padding: 0;
   gap: 0;
   align-items: stretch;
@@ -530,8 +530,8 @@ input, textarea, select, .field {
 .cat-half {
   display: flex;
   align-items: center;
-  padding: 18px 14px;
-  font-size: 28px;
+  padding: 16px 14px;
+  font-size: 25px;
   line-height: 1.25;
 }
 .cat-left {
@@ -546,8 +546,38 @@ input, textarea, select, .field {
   font-weight: 700;
 }
 .cat-add-btn {
-  min-height: 66px;
-  font-size: 27px;
+  min-height: 62px;
+  font-size: 24px;
+}
+
+/* 생성 화면 커스텀 키패드 + 내리기 버튼 */
+.numpad {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.numpad-bar {
+  display: flex;
+  justify-content: flex-end;
+}
+.numpad-hide-btn {
+  background: #111827;
+  color: #ffffff;
+  border: 0;
+  border-radius: 8px;
+  padding: 8px 14px;
+  font-size: 19px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.numpad-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+.pad-key {
+  font-size: 25px;
+  padding: 14px 0;
 }
 
 /* 금액·메모 입력 모달: 상단 50% 내역 / 하단 50% 바텀시트 자판 */
@@ -575,10 +605,10 @@ input, textarea, select, .field {
   flex-direction: column;
   gap: 10px;
 }
-.history-header { font-size: 28px; }
+.history-header { font-size: 25px; }
 .history-item {
-  font-size: 27px;
-  padding: 14px 16px;
+  font-size: 24px;
+  padding: 13px 15px;
 }
 
 .input-panel {
@@ -601,10 +631,10 @@ input, textarea, select, .field {
 }
 
 .toggle-btn {
-  font-size: 24px;
-  padding: 12px;
+  font-size: 22px;
+  padding: 11px;
 }
-.entry-preview { font-size: 22px; }
+.entry-preview { font-size: 20px; }
 
 #numpad-entry {
   flex: 1;
@@ -613,14 +643,14 @@ input, textarea, select, .field {
   gap: 8px;
 }
 #numpad-entry .pad-key {
-  font-size: 30px;
+  font-size: 27px;
   padding: 0;
 }
 .input-panel .modal-btns button {
-  font-size: 26px;
-  padding: 14px;
+  font-size: 23px;
+  padding: 13px;
 }
 
-/* 기타 확인 모달 글씨도 키움 */
-.dialog-title { font-size: 26px; }
-.toast { font-size: 22px; padding: 14px 20px; }
+/* 기타 확인 모달 */
+.dialog-title { font-size: 23px; }
+.toast { font-size: 20px; padding: 13px 18px; }

@@ -73,19 +73,24 @@
           <input id="input-start-amt" class="field num-target" type="text" inputmode="none" readonly placeholder="시작 금액 입력 (원)" />
           <input id="input-target-amt" class="field num-target" type="text" inputmode="none" readonly placeholder="목표 금액 입력 (원)" />
 
-          <div id="numpad-create" class="numpad hidden">
-            <button type="button" class="pad-key" data-key="1">1</button>
-            <button type="button" class="pad-key" data-key="2">2</button>
-            <button type="button" class="pad-key" data-key="3">3</button>
-            <button type="button" class="pad-key" data-key="4">4</button>
-            <button type="button" class="pad-key" data-key="5">5</button>
-            <button type="button" class="pad-key" data-key="6">6</button>
-            <button type="button" class="pad-key" data-key="7">7</button>
-            <button type="button" class="pad-key" data-key="8">8</button>
-            <button type="button" class="pad-key" data-key="9">9</button>
-            <button type="button" class="pad-key" data-key="000">000</button>
-            <button type="button" class="pad-key" data-key="0">0</button>
-            <button type="button" class="pad-key pad-del" data-key="del">←</button>
+        <div id="numpad-create" class="numpad hidden">
+            <div class="numpad-bar">
+              <button type="button" id="btn-hide-numpad-create" class="numpad-hide-btn">자판 내리기</button>
+            </div>
+            <div class="numpad-grid">
+              <button type="button" class="pad-key" data-key="1">1</button>
+              <button type="button" class="pad-key" data-key="2">2</button>
+              <button type="button" class="pad-key" data-key="3">3</button>
+              <button type="button" class="pad-key" data-key="4">4</button>
+              <button type="button" class="pad-key" data-key="5">5</button>
+              <button type="button" class="pad-key" data-key="6">6</button>
+              <button type="button" class="pad-key" data-key="7">7</button>
+              <button type="button" class="pad-key" data-key="8">8</button>
+              <button type="button" class="pad-key" data-key="9">9</button>
+              <button type="button" class="pad-key" data-key="000">000</button>
+              <button type="button" class="pad-key" data-key="0">0</button>
+              <button type="button" class="pad-key pad-del" data-key="del">←</button>
+            </div>
           </div>
 
           <div id="plan-badge" class="plan-badge">시작·목표 금액을 입력하시면 플랜이 자동으로 설정됩니다.</div>

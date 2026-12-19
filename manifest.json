@@ -1,0 +1,8 @@
+{
+  "name": "norm 웹앱",
+  "short_name": "norm",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#111111"
+}

@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <title>프로젝트 : 310</title>
+    <link rel="manifest" href="./manifest.json" />
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <div id="splash" class="splash">
+      <div class="splash-text">
+        작심3일도<br />10번이면<br />한달입니다
+      </div>
+      <div class="splash-brand">프로젝트 : 310</div>
+    </div>
+
+    <div id="app" class="app hidden">
+      <!-- 첫 화면 -->
+      <section id="screen-home" class="screen active">
+        <div id="active-project-card" class="card clickable">
+          <div class="label">진행중인 프로젝트</div>
+          <div id="active-project-title" class="title-md">진행중인 프로젝트가 없습니다.</div>
+          <div id="active-project-meta" class="sub-text">새 프로젝트를 생성해 주세요.</div>
+        </div>
+
+        <div class="completed-wrap card">
+          <div class="label">이전에 완료한 프로젝트 목록</div>
+          <div id="completed-list" class="completed-list"></div>
+          <button id="btn-load-more" class="btn-outline hidden">더보기...</button>
+        </div>
+
+        <button id="btn-go-create" class="btn-primary bottom-btn">새 프로젝트 생성하기</button>
+      </section>
+
+      <!-- 프로젝트 생성 화면 -->
+      <section id="screen-create" class="screen">
+        <header class="top-bar">
+          <button class="btn-back" data-go="home">← 목록으로 이동</button>
+        </header>
+
+        <div class="form-stack">
+          <input id="input-name" class="field" type="text" maxlength="15" placeholder="프로젝트명 입력 (최대 15자)" />
+
+          <div class="date-row">
+            <button id="btn-start-date" type="button" class="field date-btn">
+              <span class="mini-label">시작 날짜</span>
+              <span id="text-start-date">yyyy/mm/dd</span>
+            </button>
+            <button id="btn-end-date" type="button" class="field date-btn">
+              <span class="mini-label">종료 날짜</span>
+              <span id="text-end-date">yyyy/mm/dd</span>
+            </button>
+          </div>
+
+          <div id="calendar-drawer" class="calendar-drawer">
+            <div class="calendar-inner">
+              <div class="cal-header">
+                <button id="cal-prev" type="button" class="cal-nav">◀</button>
+                <div id="cal-month-label" class="cal-title"></div>
+                <button id="cal-next" type="button" class="cal-nav">▶</button>
+              </div>
+              <div class="cal-guide" id="cal-guide">시작 날짜를 선택해 주세요.</div>
+              <div class="cal-weekdays">
+                <span>일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span>
+              </div>
+              <div id="cal-grid" class="cal-grid"></div>
+            </div>
+          </div>
+
+          <input id="input-start-amt" class="field num-target" type="text" inputmode="none" readonly placeholder="시작 금액 입력 (원)" />
+          <input id="input-target-amt" class="field num-target" type="text" inputmode="none" readonly placeholder="목표 금액 입력 (원)" />
+
+          <div id="numpad-create" class="numpad hidden">
+            <button type="button" class="pad-key" data-key="1">1</button>
+            <button type="button" class="pad-key" data-key="2">2</button>
+            <button type="button" class="pad-key" data-key="3">3</button>
+            <button type="button" class="pad-key" data-key="4">4</button>
+            <button type="button" class="pad-key" data-key="5">5</button>
+            <button type="button" class="pad-key" data-key="6">6</button>
+            <button type="button" class="pad-key" data-key="7">7</button>
+            <button type="button" class="pad-key" data-key="8">8</button>
+            <button type="button" class="pad-key" data-key="9">9</button>
+            <button type="button" class="pad-key" data-key="000">000</button>
+            <button type="button" class="pad-key" data-key="0">0</button>
+            <button type="button" class="pad-key pad-del" data-key="del">←</button>
+          </div>
+
+          <div id="plan-badge" class="plan-badge">시작·목표 금액을 입력하시면 플랜이 자동으로 설정됩니다.</div>
+          <div id="create-error" class="error-text"></div>
+
+          <button id="btn-create-submit" class="btn-primary">시작하기</button>
+        </div>
+      </section>
+
+      <!-- 기록 화면 -->
+      <section id="screen-record" class="screen">
+        <header class="top-bar">
+          <button class="btn-back" data-go="home">← 목록으로 이동</button>
+        </header>
+
+        <div class="card summary-line">
+          <span id="rec-title" class="summary-title">-</span>
+          <span id="rec-period" class="summary-period">-</span>
+        </div>
+
+        <div class="card status-card">
+          <div id="rec-status-badge" class="status-badge">모으기 플랜</div>
+          <div class="status-nums">
+            <span>시작 <strong id="rec-start-amt">0원</strong></span>
+            <span>현재 <strong id="rec-current-amt">0원</strong></span>
+            <span>목표 <strong id="rec-target-amt">0원</strong></span>
+          </div>
+        </div>
+
+        <div class="big-btn-row">
+          <button id="btn-open-income" class="big-card-btn">
+            <span class="big-title">벌었어요</span>
+            <span id="rec-income-sum" class="big-sum">+0원</span>
+          </button>
+          <button id="btn-open-expense" class="big-card-btn">
+            <span class="big-title">썼어요</span>
+            <span id="rec-expense-sum" class="big-sum">-0원</span>
+          </button>
+        </div>
+
+        <div class="card guideline-line">
+          <span class="guide-label">가이드라인</span>
+          <span id="rec-guideline" class="guide-value">-</span>
+        </div>
+
+        <button id="btn-end-project" class="btn-danger-outline bottom-btn">프로젝트 종료</button>
+      </section>
+
+      <!-- 벌었어요 / 썼어요 화면 -->
+      <section id="screen-category" class="screen">
+        <header class="top-bar">
+          <button class="btn-back" data-go="record">← 기록 화면으로 이동</button>
+        </header>
+
+        <div id="cat-page-title" class="page-heading">벌었어요</div>
+        <div id="cat-sections" class="cat-sections"></div>
+      </section>
+    </div>
+
+    <!-- 금액·내역 입력 모달 -->
+    <div id="entry-modal" class="modal-backdrop hidden">
+      <div class="entry-sheet-wrap">
+        <div class="history-panel">
+          <div class="history-header">
+            <span id="entry-cat-name">항목</span>
+            <span class="sub-text">내역을 눌러 수정해 주세요.</span>
+          </div>
+          <div id="entry-history-list" class="history-list"></div>
+        </div>
+
+        <div class="input-panel">
+          <div class="mode-toggle">
+            <button id="toggle-num" type="button" class="toggle-btn active">숫자</button>
+            <button id="toggle-text" type="button" class="toggle-btn">한/영 메모</button>
+          </div>
+          <input id="entry-amount" class="field" type="text" inputmode="none" readonly placeholder="금액 입력 (원)" />
+          <div id="numpad-entry" class="numpad">
+            <button type="button" class="pad-key" data-key="1">1</button>
+            <button type="button" class="pad-key" data-key="2">2</button>
+            <button type="button" class="pad-key" data-key="3">3</button>
+            <button type="button" class="pad-key" data-key="4">4</button>
+            <button type="button" class="pad-key" data-key="5">5</button>
+            <button type="button" class="pad-key" data-key="6">6</button>
+            <button type="button" class="pad-key" data-key="7">7</button>
+            <button type="button" class="pad-key" data-key="8">8</button>
+            <button type="button" class="pad-key" data-key="9">9</button>
+            <button type="button" class="pad-key" data-key="000">000</button>
+            <button type="button" class="pad-key" data-key="0">0</button>
+            <button type="button" class="pad-key pad-del" data-key="del">←</button>
+          </div>
+          <input id="entry-memo" class="field hidden" type="text" maxlength="10" placeholder="메모 (최대 10자)" />
+          <div id="entry-preview" class="entry-preview">금액: 0원 · 메모: -</div>
+          <div class="modal-btns">
+            <button id="entry-cancel" type="button" class="btn-outline">취소</button>
+            <button id="entry-confirm" type="button" class="btn-primary">확인</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 롱프레스 메뉴 모달 -->
+    <div id="context-modal" class="modal-backdrop hidden">
+      <div class="dialog">
+        <div id="context-title" class="dialog-title">항목 관리</div>
+        <button id="ctx-rename" class="btn-outline full">이름 변경</button>
+        <button id="ctx-delete" class="btn-danger full">삭제</button>
+        <button id="ctx-close" class="btn-ghost full">닫기</button>
+      </div>
+    </div>
+
+    <!-- 프로젝트 종료 확인 모달 -->
+    <div id="end-modal" class="modal-backdrop hidden">
+      <div class="dialog">
+        <div class="dialog-title">종료 이후에는 수정이 불가합니다.<br />종료하시겠어요?</div>
+        <div class="modal-btns">
+          <button id="end-no" class="btn-outline">아니오</button>
+          <button id="end-yes" class="btn-danger">예</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="toast" class="toast hidden"></div>
+    <script src="./app.js"></script>
+  </body>
+</html>

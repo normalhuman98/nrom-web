@@ -439,3 +439,69 @@ button, .pad-key, .cal-day, .cat-half, .completed-item, .history-item {
   border: 2.5px solid #111827;
   background: #f3f4f6;
 }
+
+/* 노안 방지 + 세로 여백 분배 패치 */
+html, body {
+  font-size: 19px;
+  -webkit-text-size-adjust: 100%;
+}
+
+.app {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+  padding: 18px 16px 32px;
+}
+
+.screen.active {
+  flex: 1;
+  gap: 14px;
+}
+
+/* 첫 화면: 완료 목록이 남는 세로를 채우게 */
+#screen-home .completed-wrap {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+#screen-home .completed-list {
+  flex: 1;
+  max-height: none;
+  justify-content: center;
+}
+
+.label { font-size: 15px; }
+.title-md { font-size: 24px; line-height: 1.3; }
+.sub-text { font-size: 15px; }
+.summary-title { font-size: 21px; }
+.summary-period { font-size: 14px; }
+.status-badge { font-size: 16px; }
+.status-nums { font-size: 15px; }
+.status-nums strong { font-size: 20px; }
+.guide-label { font-size: 15px; }
+.guide-value { font-size: 16px; }
+
+.btn-primary, .btn-outline, .btn-danger, .btn-danger-outline, .btn-ghost {
+  font-size: 19px;
+  padding: 17px 16px;
+}
+
+/* 기록 화면: 정사각형 강제 해제해서 글자랑 밸런스 맞추기 */
+.big-btn-row {
+  gap: 12px;
+}
+
+.big-card-btn {
+  aspect-ratio: auto;
+  min-height: 165px;
+  padding: 20px 12px;
+}
+
+.big-title { font-size: 25px; }
+.big-sum { font-size: 20px; }
+
+/* 첫 화면 완료 목록 카드도 큼직하게 */
+.completed-item { padding: 16px 14px; }
+.completed-item .name { font-size: 19px; }
+.completed-item .meta { font-size: 14px; }

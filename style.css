@@ -398,3 +398,44 @@ body {
 .pad-key:active {
   background: #e5e7eb;
 }
+
+/* 1. 화면 여백 줄이고 꽉 차게 */
+html, body {
+  width: 100%;
+  overflow-x: hidden;
+  -webkit-text-size-adjust: 100%;
+}
+
+.app {
+  width: 100%;
+  max-width: 100%;
+  min-height: 100dvh;
+  margin: 0;
+  padding: 20px 16px 40px;
+}
+
+/* 전체 글씨·버튼·여백을 살짝 키워서 확대 없이 보기 편하게 */
+.card { padding: 18px 16px; }
+.field { padding: 15px 14px; font-size: 16px; }
+.btn-primary, .btn-outline, .btn-danger, .btn-danger-outline, .btn-ghost {
+  padding: 15px 16px;
+  font-size: 16px;
+}
+
+/* 2. 터치 딜레이 제거 (즉각 반응) */
+button, .pad-key, .cal-day, .cat-half, .completed-item, .history-item {
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.pad-key {
+  padding: 16px 0;
+  font-size: 19px;
+}
+
+/* 3. 선택 중인 시작/종료 날짜 칸 강조 */
+.date-btn.active-date {
+  border: 2.5px solid #111827;
+  background: #f3f4f6;
+}

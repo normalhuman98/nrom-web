@@ -227,16 +227,23 @@ function renderCalendar() {
   }
 }
 
+function updateDateBtnHighlight() {
+  document.getElementById("btn-start-date").classList.toggle("active-date", pickingField === "start");
+  document.getElementById("btn-end-date").classList.toggle("active-date", pickingField === "end");
+}
+
 function toggleCalendarField(field) {
   const drawer = document.getElementById("calendar-drawer");
   const isOpen = drawer.classList.contains("open");
   if (isOpen && pickingField === field) {
     pickingField = null;
     drawer.classList.remove("open");
+    updateDateBtnHighlight();
     return;
   }
   pickingField = field;
   drawer.classList.add("open");
+  updateDateBtnHighlight();
   renderCalendar();
 }
 
@@ -293,11 +300,12 @@ function applyPadKey(inputEl, key) {
 }
 
 document.querySelectorAll("#numpad-create .pad-key").forEach((btn) => {
-  btn.onclick = () => {
+  btn.addEventListener("pointerdown", (e) => {
+    e.preventDefault();
     if (!activeCreateAmtInput) return;
     applyPadKey(activeCreateAmtInput, btn.dataset.key);
     updatePlanBadge();
-  };
+  });
 });
 
 function markInvalid(el) {
@@ -588,10 +596,11 @@ document.getElementById("toggle-num").onclick = () => setEntryMode("num");
 document.getElementById("toggle-text").onclick = () => setEntryMode("text");
 
 document.querySelectorAll("#numpad-entry .pad-key").forEach((btn) => {
-  btn.onclick = () => {
+  btn.addEventListener("pointerdown", (e) => {
+    e.preventDefault();
     applyPadKey(document.getElementById("entry-amount"), btn.dataset.key);
     updateEntryPreview();
-  };
+  });
 });
 
 document.getElementById("entry-memo").addEventListener("input", updateEntryPreview);
@@ -633,4 +642,4 @@ setTimeout(() => {
   document.getElementById("splash").classList.add("hidden");
   document.getElementById("app").classList.remove("hidden");
   renderHome();
-}, 1000);
+}, 2000);

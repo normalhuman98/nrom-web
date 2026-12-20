@@ -5,8 +5,8 @@ const DEFAULT_CATEGORIES = {
     { group: "수입", items: ["월급", "일급", "용돈", "금융소득", "기타 수입"] }
   ],
   expense: [
-    { group: "고정지출", items: ["생활비(월세, 공과금 등)", "교통비", "각종 구독료"] },
-    { group: "일상지출", items: ["식비", "카페", "취미생활, 인간관계", "자기계발", "생활비", "쇼핑", "기타 지출"] }
+    { group: "일상지출", items: ["식비", "카페", "취미생활, 인간관계", "자기계발", "생활비", "쇼핑", "기타 지출"] },
+    { group: "고정지출", items: ["생활비(월세, 공과금 등)", "교통비", "각종 구독료"] }
   ]
 };
 
@@ -33,10 +33,31 @@ let draftStart = "";
 let draftEnd = "";
 let activeEntryCtx = null;
 let contextMenuCtx = null;
+let editingProject = false;
+let editOrigStart = "";
+let recCalDate = new Date();
 
 function save() {
   localStorage.setItem(STORE_KEY, JSON.stringify(state));
 }
+
+// 이미 저장된 프로젝트도 '썼어요'에서 일상지출이 먼저 나오도록 순서 정리
+(function migrateExpenseOrder() {
+  const projs = [state.activeProject, ...(state.completedProjects || [])].filter(Boolean);
+  let changed = false;
+  projs.forEach((p) => {
+    const ex = p.categories && p.categories.expense;
+    if (!ex) return;
+    const iFix = ex.findIndex((g) => g.group === "고정지출");
+    const iDay = ex.findIndex((g) => g.group === "일상지출");
+    if (iFix >= 0 && iDay >= 0 && iFix < iDay) {
+      const [g] = ex.splice(iDay, 1);
+      ex.splice(iFix, 0, g);
+      changed = true;
+    }
+  });
+  if (changed) save();
+})();
 
 function showToast(msg) {
   const el = document.getElementById("toast");
@@ -64,6 +85,15 @@ function fmtDate(d) {
   const m = String(d.getMonth() + 1).padStart(2, "0");
   const day = String(d.getDate()).padStart(2, "0");
   return `${y}/${m}/${day}`;
+}
+
+// 저장된 날짜(ISO 또는 yyyy-mm-dd)를 yymmdd 로 (기기 시간대 기준)
+function fmtYYMMDD(v) {
+  let d;
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(v || ""));
+  d = m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : new Date(v);
+  if (isNaN(d)) return "";
+  return `${String(d.getFullYear()).slice(2)}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}`;
 }
 
 function todayStr() {
@@ -168,6 +198,7 @@ document.getElementById("btn-go-create").onclick = () => {
     showToast("진행중인 프로젝트를 먼저 종료해 주세요.");
     return;
   }
+  setCreateMode(false);
   draftStart = "";
   draftEnd = "";
   pickingField = null;
@@ -185,18 +216,34 @@ document.getElementById("btn-go-create").onclick = () => {
   goScreen("create");
 };
 
+// 생성/수정 모드 전환 (같은 화면을 재사용)
+function setCreateMode(edit) {
+  editingProject = edit;
+  document.getElementById("create-heading").classList.toggle("hidden", !edit);
+  document.getElementById("btn-create-submit").textContent = edit ? "수정 완료" : "시작하기";
+  const back = document.getElementById("btn-create-back");
+  back.dataset.go = edit ? "record" : "home";
+  back.textContent = edit ? "← 기록 화면으로 이동" : "← 목록으로 이동";
+}
+
+// 달력에서 선택 가능한 가장 이른 날짜 (수정 시에는 기존 시작일도 선택 가능)
+function calMinDate() {
+  const t = todayStr();
+  return editingProject && editOrigStart && editOrigStart < t ? editOrigStart : t;
+}
+
 function renderCalendar() {
   const y = calViewDate.getFullYear();
   const m = calViewDate.getMonth();
   document.getElementById("cal-month-label").textContent = `${y}년 ${m + 1}월`;
   document.getElementById("cal-guide").textContent =
-    pickingField === "start" ? "시작 날짜를 선택해 주세요. (오늘 이후)" : "종료 날짜를 선택해 주세요. (3일~1년)";
+    pickingField === "start" ? (editingProject ? "시작 날짜를 선택해 주세요." : "시작 날짜를 선택해 주세요. (오늘 이후)") : "종료 날짜를 선택해 주세요. (3일~1년)";
 
   const grid = document.getElementById("cal-grid");
   grid.innerHTML = "";
   const firstDay = new Date(y, m, 1).getDay();
   const lastDate = new Date(y, m + 1, 0).getDate();
-  const today = todayStr();
+  const today = calMinDate();
 
   for (let i = 0; i < firstDay; i++) grid.appendChild(document.createElement("div"));
 
@@ -301,8 +348,8 @@ function applyPadKey(inputEl, key) {
   let raw = String(parseNum(inputEl.value) || "");
   if (key === "del") {
     raw = raw.slice(0, -1);
-  } else if (key === "000") {
-    raw = raw ? `${raw}000` : "";
+  } else if (key === "00" || key === "000") {
+    raw = raw ? `${raw}${key}` : "";
   } else {
     raw = `${raw}${key}`;
   }
@@ -348,6 +395,22 @@ document.getElementById("btn-create-submit").onclick = () => {
     markInvalid(sAmtEl);
     markInvalid(tAmtEl);
     err.textContent = "시작 금액과 목표 금액이 동일하면 생성할 수 없습니다.";
+    return;
+  }
+
+  if (editingProject && state.activeProject) {
+    const p = state.activeProject;
+    p.name = name;
+    p.startDate = draftStart;
+    p.endDate = draftEnd;
+    p.startAmount = sAmt;
+    p.targetAmount = tAmt;
+    p.plan = sAmt < tAmt ? "save" : "keep";
+    save();
+    setCreateMode(false);
+    viewingProjectId = "active";
+    goScreen("record");
+    showToast("프로젝트를 수정했어요.");
     return;
   }
 
@@ -400,7 +463,75 @@ function renderRecord() {
   }
 
   document.getElementById("btn-end-project").classList.toggle("hidden", proj.ended);
+  document.getElementById("btn-edit-project").classList.toggle("hidden", proj.ended);
+  document.getElementById("rec-cal-drawer").classList.remove("open");
+  document.getElementById("rec-summary").classList.remove("open");
 }
+
+// ---- 기록 화면: 프로젝트명/기간 칸을 누르면 달력 펼침 (보기 전용) ----
+function renderRecCalendar() {
+  const proj = getViewingProject();
+  if (!proj) return;
+  const y = recCalDate.getFullYear();
+  const m = recCalDate.getMonth();
+  document.getElementById("rec-cal-label").textContent = `${y}년 ${m + 1}월`;
+  const grid = document.getElementById("rec-cal-grid");
+  grid.innerHTML = "";
+  const firstDay = new Date(y, m, 1).getDay();
+  const lastDate = new Date(y, m + 1, 0).getDate();
+  const today = todayStr();
+  for (let i = 0; i < firstDay; i++) grid.appendChild(document.createElement("div"));
+  for (let day = 1; day <= lastDate; day++) {
+    const dStr = fmtDate(new Date(y, m, day));
+    const el = document.createElement("div");
+    el.className = "cal-day view";
+    el.textContent = day;
+    if (dStr === proj.startDate || dStr === proj.endDate) el.classList.add("selected");
+    else if (dStr > proj.startDate && dStr < proj.endDate) el.classList.add("in-range");
+    if (dStr === today) el.classList.add("today");
+    grid.appendChild(el);
+  }
+}
+
+document.getElementById("rec-summary").onclick = () => {
+  const proj = getViewingProject();
+  if (!proj) return;
+  const drawer = document.getElementById("rec-cal-drawer");
+  const open = !drawer.classList.contains("open");
+  drawer.classList.toggle("open", open);
+  document.getElementById("rec-summary").classList.toggle("open", open);
+  if (open) {
+    const t = todayStr();
+    const base = t >= proj.startDate && t <= proj.endDate ? new Date() : new Date(`${proj.startDate.replaceAll("/", "-")}T00:00:00`);
+    recCalDate = new Date(base.getFullYear(), base.getMonth(), 1);
+    renderRecCalendar();
+  }
+};
+document.getElementById("rec-cal-prev").onclick = () => { recCalDate.setMonth(recCalDate.getMonth() - 1); renderRecCalendar(); };
+document.getElementById("rec-cal-next").onclick = () => { recCalDate.setMonth(recCalDate.getMonth() + 1); renderRecCalendar(); };
+
+// ---- 프로젝트 수정: 생성 화면을 현재 값으로 채워서 재사용 ----
+document.getElementById("btn-edit-project").onclick = () => {
+  const p = state.activeProject;
+  if (!p || viewingProjectId !== "active") return;
+  setCreateMode(true);
+  editOrigStart = p.startDate;
+  draftStart = p.startDate;
+  draftEnd = p.endDate;
+  pickingField = null;
+  kbClose();
+  document.getElementById("input-name").value = p.name;
+  document.getElementById("input-start-amt").value = p.startAmount.toLocaleString();
+  document.getElementById("input-target-amt").value = p.targetAmount.toLocaleString();
+  document.getElementById("text-start-date").textContent = p.startDate;
+  document.getElementById("text-end-date").textContent = p.endDate;
+  document.getElementById("create-error").textContent = "";
+  document.getElementById("calendar-drawer").classList.remove("open");
+  updateDateBtnHighlight();
+  calViewDate = new Date();
+  updatePlanBadge();
+  goScreen("create");
+};
 
 document.getElementById("btn-open-income").onclick = () => {
   currentCatType = "income";
@@ -576,21 +707,24 @@ function askName(title, initial, cb) {
   input.value = initial || "";
   document.getElementById("name-modal").classList.remove("hidden");
   // 기존 이름이 있으면 처음 누르는 키가 전체를 대체 (예전 '전체 선택' 동작과 동일)
-  kbOpen(input, "text", { onDone: () => document.getElementById("name-confirm").click(), selectAll: !!initial });
+  kbOpen(input, "text", { onDone: nameConfirm, selectAll: !!initial });
 }
 function closeNameModal() {
   kbClose();
   document.getElementById("name-modal").classList.add("hidden");
   nameCb = null;
 }
-document.getElementById("name-cancel").onclick = closeNameModal;
-document.getElementById("name-confirm").onclick = () => {
+function nameConfirm() {
   const v = document.getElementById("name-modal-input").value.trim();
   if (!v) { showToast("이름을 입력해 주세요."); return; }
   const cb = nameCb;
   closeNameModal();
   if (cb) cb(v);
-};
+}
+// 팝업 바깥(어두운 영역)을 누르면 취소
+document.getElementById("name-modal").addEventListener("click", (e) => {
+  if (e.target.id === "name-modal") closeNameModal();
+});
 
 // 키보드가 올라와도 모달이 가려지지 않게 '보이는 영역'에 맞추기
 function syncViewport() {
@@ -628,8 +762,8 @@ function setEntryMode(mode) {
   const t = getEntryTarget();
   const modalOpen = !document.getElementById("entry-modal").classList.contains("hidden");
   if (modalOpen && t && !t.proj.ended) {
-    if (isNum) kbOpen(document.getElementById("entry-amount"), "num");
-    else kbOpen(document.getElementById("entry-memo"), "text", { onDone: kbClose });
+    if (isNum) kbOpen(document.getElementById("entry-amount"), "num", { onDone: entryConfirm });
+    else kbOpen(document.getElementById("entry-memo"), "text", { onDone: entryConfirm });
   }
 }
 
@@ -651,7 +785,7 @@ function getEntryTarget() {
 function setEditingEntry(entryId) {
   activeEntryCtx.entryId = entryId || null;
   document.getElementById("entry-new-btn").classList.toggle("hidden", !entryId);
-  document.getElementById("entry-hint").textContent = entryId ? "선택한 내역을 수정하는 중이에요." : "내역을 눌러 수정해 주세요.";
+  document.getElementById("entry-hint").textContent = entryId ? "선택한 내역을 수정하는 중이에요." : "내역을 눌러 수정 · 빈 곳을 누르면 닫혀요";
   document.querySelectorAll("#entry-history-list .history-item").forEach((el) => {
     el.classList.toggle("selected", !!entryId && el.dataset.eid === entryId);
   });
@@ -674,8 +808,9 @@ function renderEntryHistory() {
   hList.innerHTML = sorted.length
     ? sorted.map((e) => `
         <div class="history-item" data-eid="${e.id}">
-          <span>${fmtWon(e.amount)}</span>
+          <span class="h-amt">${fmtWon(e.amount)}</span>
           <span class="h-memo">${esc(e.memo || "-")}</span>
+          <span class="h-date">${fmtYYMMDD(e.date)}</span>
         </div>
       `).join("")
     : `<div class="sub-text" style="text-align:center;padding:12px 0;">아직 기록이 없습니다.</div>`;
@@ -723,24 +858,23 @@ document.getElementById("entry-new-btn").onclick = () => {
 document.getElementById("toggle-num").onclick = () => setEntryMode("num");
 document.getElementById("toggle-text").onclick = () => setEntryMode("text");
 
-document.getElementById("entry-amount").addEventListener("click", () => kbOpen(document.getElementById("entry-amount"), "num"));
+document.getElementById("entry-amount").addEventListener("click", () => kbOpen(document.getElementById("entry-amount"), "num", { onDone: entryConfirm }));
 document.getElementById("entry-amount").addEventListener("input", updateEntryPreview);
-document.getElementById("entry-memo").addEventListener("click", () => kbOpen(document.getElementById("entry-memo"), "text", { onDone: kbClose }));
+document.getElementById("entry-memo").addEventListener("click", () => kbOpen(document.getElementById("entry-memo"), "text", { onDone: entryConfirm }));
 document.getElementById("entry-memo").addEventListener("input", updateEntryPreview);
 
-document.getElementById("entry-cancel").onclick = closeEntryModal;
-
-document.getElementById("entry-confirm").onclick = () => {
+// 완료 키 = 저장. 저장 후에도 창은 유지(다음 내역 입력), 빈 상태에서 완료를 누르면 닫힘
+function entryConfirm() {
   const t = getEntryTarget();
-  if (!t || t.proj.ended) return;
+  if (!t || t.proj.ended) { closeEntryModal(); return; }
   const { item } = t;
   const amt = parseNum(document.getElementById("entry-amount").value);
   const memo = document.getElementById("entry-memo").value.trim().slice(0, 10);
   const editing = !!activeEntryCtx.entryId;
 
   if (!amt) {
-    // 새 내역을 아무것도 안 적고 확인 → 창 닫기
     if (!editing && !memo) { closeEntryModal(); return; }
+    setEntryMode("num");
     showToast("금액을 입력해 주세요.");
     return;
   }
@@ -753,12 +887,17 @@ document.getElementById("entry-confirm").onclick = () => {
   }
   save();
   renderCategory();
-  // 저장 후에도 창은 유지 → 다음 내역 입력 (한 번 더 확인을 누르면 닫힘)
   activeEntryCtx.entryId = null;
   resetEntryForm();
   renderEntryHistory();
   showToast(editing ? "수정했어요." : "저장했어요.");
-};
+}
+
+// 위쪽 내역 영역의 빈 곳을 누르면 닫기 (내역/새 내역 버튼 제외)
+document.querySelector(".history-panel").addEventListener("click", (e) => {
+  if (e.target.closest(".history-item, #entry-new-btn")) return;
+  closeEntryModal();
+});
 
 document.querySelectorAll(".btn-back").forEach((btn) => {
   btn.onclick = () => goScreen(btn.dataset.go);
@@ -859,7 +998,6 @@ function renderTextKeys() {
   const fn = (k, text, flex, extra = "") => `<button type="button" class="kb-key kb-fn ${extra}" style="flex:${flex}" data-k="${k}">${text}</button>`;
   const spacer = `<span class="kb-spacer"></span>`;
 
-  const digits = [..."1234567890"].map((d) => key(d)).join("");
   const r1 = [...rows[0]].map((c) => key(label(c))).join("");
   const r2 = spacer + [...rows[1]].map((c) => key(label(c))).join("") + spacer;
   const r3 = fn("SHIFT", "⇧", 1.5, kb.shift ? "on" : "") + [...rows[2]].map((c) => key(label(c))).join("") + fn("BKSP", "←", 1.5);
@@ -868,7 +1006,7 @@ function renderTextKeys() {
     key(".", "kb-sm") + fn("DONE", "완료", 1.8, "kb-done");
 
   document.getElementById("kb-text").innerHTML =
-    [digits, r1, r2, r3, r4].map((r) => `<div class="kb-row">${r}</div>`).join("");
+    [r1, r2, r3, r4].map((r) => `<div class="kb-row">${r}</div>`).join("");
   document.getElementById("kb-label").textContent = kb.lang === "ko" ? "한글" : "영문";
 }
 

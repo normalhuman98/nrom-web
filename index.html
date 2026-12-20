@@ -20,12 +20,6 @@
     <div id="app" class="app hidden">
       <!-- 첫 화면 -->
       <section id="screen-home" class="screen active">
-        <div id="active-project-card" class="card clickable">
-          <div class="label">진행중인 프로젝트</div>
-          <div id="active-project-title" class="title-md">진행중인 프로젝트가 없습니다.</div>
-          <div id="active-project-meta" class="sub-text">새 프로젝트를 생성해 주세요.</div>
-        </div>
-
         <div class="completed-wrap card">
           <div class="label">이전에 완료한 프로젝트 목록</div>
           <div id="completed-list" class="completed-list"></div>
@@ -34,14 +28,22 @@
 
         <div class="home-spacer"></div>
 
+        <div id="active-project-card" class="card clickable">
+          <div class="label">진행중인 프로젝트</div>
+          <div id="active-project-title" class="title-md">진행중인 프로젝트가 없습니다.</div>
+          <div id="active-project-meta" class="sub-text">새 프로젝트를 생성해 주세요.</div>
+        </div>
+
         <button id="btn-go-create" class="btn-primary bottom-btn">새 프로젝트 생성하기</button>
       </section>
 
       <!-- 프로젝트 생성 화면 -->
       <section id="screen-create" class="screen">
         <header class="top-bar">
-          <button class="btn-back" data-go="home">← 목록으로 이동</button>
+          <button id="btn-create-back" class="btn-back" data-go="home">← 목록으로 이동</button>
         </header>
+
+        <div id="create-heading" class="page-heading hidden">프로젝트 수정</div>
 
         <div class="form-stack">
           <input id="input-name" class="field" type="text" inputmode="none" readonly maxlength="15" placeholder="프로젝트명 입력 (최대 15자)" />
@@ -88,9 +90,28 @@
           <button class="btn-back" data-go="home">← 목록으로 이동</button>
         </header>
 
-        <div class="card summary-line">
-          <span id="rec-title" class="summary-title">-</span>
-          <span id="rec-period" class="summary-period">-</span>
+        <div class="summary-wrap">
+          <div id="rec-summary" class="card summary-line clickable">
+            <div class="summary-text">
+              <span id="rec-title" class="summary-title">-</span>
+              <span id="rec-period" class="summary-period">-</span>
+            </div>
+            <span class="summary-chevron">▾</span>
+          </div>
+          <div id="rec-cal-drawer" class="calendar-drawer">
+            <div class="calendar-inner">
+              <div class="cal-header">
+                <button id="rec-cal-prev" type="button" class="cal-nav">◀</button>
+                <div id="rec-cal-label" class="cal-title"></div>
+                <button id="rec-cal-next" type="button" class="cal-nav">▶</button>
+              </div>
+              <div class="cal-weekdays">
+                <span>일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span>
+              </div>
+              <div id="rec-cal-grid" class="cal-grid"></div>
+              <div class="cal-legend">진한 칸: 시작·종료일 · 테두리: 오늘</div>
+            </div>
+          </div>
         </div>
 
         <div class="card status-card">
@@ -118,7 +139,10 @@
           <span id="rec-guideline" class="guide-value">-</span>
         </div>
 
-        <button id="btn-end-project" class="btn-danger-outline bottom-btn">프로젝트 종료</button>
+        <div class="bottom-btns">
+          <button id="btn-edit-project" class="btn-primary btn-blue">프로젝트 수정</button>
+          <button id="btn-end-project" class="btn-danger-outline">프로젝트 종료</button>
+        </div>
       </section>
 
       <!-- 벌었어요 / 썼어요 화면 -->
@@ -138,7 +162,7 @@
         <div class="history-panel">
           <div class="history-header">
             <span id="entry-cat-name">항목</span>
-            <span id="entry-hint" class="sub-text">내역을 눌러 수정해 주세요.</span>
+            <span id="entry-hint" class="sub-text">내역을 눌러 수정 · 빈 곳을 누르면 닫혀요</span>
             <button id="entry-new-btn" type="button" class="btn-ghost entry-new-btn hidden">＋ 새 내역 추가</button>
           </div>
           <div id="entry-history-list" class="history-list"></div>
@@ -152,10 +176,6 @@
           <input id="entry-amount" class="field" type="text" inputmode="none" readonly placeholder="금액 입력 (원)" />
           <input id="entry-memo" class="field hidden" type="text" inputmode="none" readonly maxlength="10" placeholder="메모 (최대 10자)" />
           <div id="entry-preview" class="entry-preview">금액: 0원 · 메모: -</div>
-          <div class="modal-btns">
-            <button id="entry-cancel" type="button" class="btn-outline">취소</button>
-            <button id="entry-confirm" type="button" class="btn-primary">확인</button>
-          </div>
         </div>
       </div>
     </div>
@@ -175,10 +195,7 @@
       <div class="dialog">
         <div id="name-modal-title" class="dialog-title">항목 이름</div>
         <input id="name-modal-input" class="field" type="text" inputmode="none" readonly maxlength="20" placeholder="항목 이름 (최대 20자)" />
-        <div class="modal-btns">
-          <button id="name-cancel" type="button" class="btn-outline">취소</button>
-          <button id="name-confirm" type="button" class="btn-primary">확인</button>
-        </div>
+        <div class="dialog-sub">완료 키로 저장 · 바깥을 누르면 취소</div>
       </div>
     </div>
 
@@ -209,7 +226,7 @@
     <div id="kb" class="kb is-num" aria-hidden="true">
       <div class="kb-bar">
         <span id="kb-label" class="kb-label">숫자</span>
-        <button type="button" id="kb-hide" class="kb-hide" data-k="HIDE">자판 내리기 ▾</button>
+        <button type="button" class="kb-bar-del" data-k="BKSP">←</button>
       </div>
       <div class="kb-body">
         <div id="kb-num" class="kb-pane kb-pane-num">
@@ -222,9 +239,9 @@
           <button type="button" class="kb-key" data-k="7">7</button>
           <button type="button" class="kb-key" data-k="8">8</button>
           <button type="button" class="kb-key" data-k="9">9</button>
-          <button type="button" class="kb-key" data-k="000">000</button>
+          <button type="button" class="kb-key" data-k="00">00</button>
           <button type="button" class="kb-key" data-k="0">0</button>
-          <button type="button" class="kb-key kb-fn" data-k="BKSP">←</button>
+          <button type="button" class="kb-key kb-fn kb-done" data-k="DONE">완료</button>
         </div>
         <div id="kb-text" class="kb-pane kb-pane-text"></div>
       </div>

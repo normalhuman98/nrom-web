@@ -1032,3 +1032,78 @@ html, body { max-width: 100%; overflow-x: clip; -webkit-text-size-adjust: 100%; 
 .kb-pane-text .kb-key { height: var(--kh); font-size: 27px; border-radius: 11px; }
 .kb-pane-text .kb-fn, .kb-pane-text .kb-done { font-size: 22px; }
 .kb-pane-text .kb-space { font-size: 20px; }
+
+
+/* ============================================================
+   5차 수정
+   ============================================================ */
+
+/* 첫 화면: 완료 목록이 맨 위, 진행중 프로젝트는 '새 프로젝트 생성하기' 바로 위 */
+#screen-home .completed-wrap { flex: 1 1 0; min-height: 0; overflow: hidden; }
+#screen-home .completed-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+
+/* 내역: 금액 · 메모 · 날짜(yymmdd) */
+.history-item { gap: 14px; align-items: center; }
+.history-item .h-amt { flex: none; }
+.history-item .h-memo { flex: 1 1 auto; min-width: 0; text-align: right; }
+.history-item .h-date {
+  flex: none;
+  font-size: 20px;
+  color: #9ca3af;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- 자판: 자판 내리기 삭제 / 숫자 자판 재배치 / 한영 자판 키 높이 확대 ---- */
+:root {
+  --kh: 6.4dvh;      /* 한글·영문 키 높이 (숫자 줄이 없어진 만큼 높임) */
+  --khn: 6.9dvh;     /* 숫자 키 높이 */
+  --kgap: 14px;
+  --kpad: 16px;
+  --kbar: 6dvh;      /* 숫자 자판 위쪽 줄 (지우기 버튼) */
+  --kb-num-h: calc(var(--kbar) + var(--kpad) * 2 + var(--khn) * 4 + var(--kgap) * 3 + env(safe-area-inset-bottom));
+  --kb-text-h: calc(var(--kpad) * 2 + var(--kh) * 4 + var(--kgap) * 3 + env(safe-area-inset-bottom));
+}
+.kb:not(.is-num) .kb-bar { display: none; }
+.kb-bar-del {
+  height: calc(100% - 8px);
+  min-width: 28vw;
+  padding: 0;
+  border: 1px solid #b6c2d3;
+  border-radius: 12px;
+  background: #cbd5e1;
+  color: #111827;
+  font-size: 36px;
+  font-weight: 700;
+}
+.kb-bar-del:active { background: #b6c2d3; }
+.kb-pane-num .kb-done { font-size: 28px; }
+.kb-row { height: var(--kh); }
+.kb-pane-text .kb-key { height: var(--kh); font-size: 30px; }
+.kb-pane-text .kb-fn, .kb-pane-text .kb-done { font-size: 24px; }
+
+/* ---- 기록 화면 ---- */
+.summary-wrap { display: flex; flex-direction: column; }
+.summary-line { flex-direction: row; align-items: center; justify-content: space-between; gap: 14px; }
+.summary-text { display: flex; flex-direction: column; gap: 4px; min-width: 0; flex: 1; }
+.summary-chevron { flex: none; font-size: 34px; color: var(--sub); transition: transform 0.28s ease; }
+.summary-line.open .summary-chevron { transform: rotate(180deg); }
+.summary-wrap .calendar-drawer.open { margin-top: 12px; }
+.cal-day.view { display: flex; align-items: center; justify-content: center; pointer-events: none; cursor: default; }
+.cal-day.today { box-shadow: inset 0 0 0 4px var(--primary); }
+.cal-legend { font-size: 19px; color: var(--sub); text-align: center; padding: 6px 0 14px; }
+
+/* 벌었어요 / 썼어요 버튼: 세로 길이 줄임 */
+#screen-record .big-btn-row { flex: 0 0 auto; min-height: 0; gap: 12px; }
+#screen-record .big-card-btn { aspect-ratio: auto; height: 10.5dvh; min-height: 0; padding: 0 12px; }
+
+/* 프로젝트 수정(파란색) + 프로젝트 종료 */
+.bottom-btns { margin-top: auto; display: flex; flex-direction: column; gap: 12px; padding-top: 8px; }
+.btn-blue { background: #2563eb; color: #fff; border: 0; }
+.btn-blue:active { background: #1d4ed8; }
+
+/* 완료 목록 칸은 이전 요청대로 기존의 60% 크기 유지 (남는 공간은 진행중 프로젝트 카드 위쪽 여백) */
+#screen-home .completed-wrap { flex: 6 1 0; }
+#screen-home .home-spacer { flex: 4 1 0; min-height: 0; }
+
+/* 달력: 오늘이 시작/종료일과 겹쳐도 표시되게 */
+.cal-day.selected.today { box-shadow: inset 0 0 0 4px #fff, inset 0 0 0 7px #9ca3af; }

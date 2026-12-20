@@ -975,3 +975,60 @@ body.kb-open .input-panel { padding-bottom: 14px; }
   body.kb-open .entry-preview { display: none; }
   body.kb-open .input-panel { gap: 8px; padding-top: 10px; }
 }
+
+
+/* ============================================================
+   4차 수정: 사용성 (터치 영역 · 글자 크기 · 자판 높이)
+   ============================================================ */
+
+/* 사파리가 화면을 축소해서 보여주지 않도록 가로 넘침 차단 */
+html, body { max-width: 100%; overflow-x: clip; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+.app { overflow-x: clip; }
+
+/* 뒤로가기 버튼: 눈에 띄고 누르기 쉬운 큰 버튼 */
+.top-bar { margin-bottom: 14px; }
+.btn-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 60px;
+  padding: 12px 22px 12px 16px;
+  font-size: 26px;
+  font-weight: 700;
+  background: #fff;
+  border: 1.5px solid var(--line);
+  border-radius: 16px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+}
+.btn-back:active { background: #f3f4f6; }
+
+/* 모든 버튼은 최소 56px 높이 (손가락으로 누르기 편한 크기) */
+.btn-primary, .btn-outline, .btn-danger, .btn-ghost, .btn-danger-outline { min-height: 58px; }
+.toggle-btn { min-height: 56px; font-size: 24px; }
+.field { min-height: 62px; }
+.modal-btns button { min-height: 60px; }
+.cat-row { min-height: 72px; }
+.history-item { min-height: 58px; }
+.entry-new-btn { min-height: 52px; }
+
+/* ---- 자판: 키를 더 높고 크게 ---- */
+:root {
+  --kh: clamp(48px, 6.4dvh, 58px);      /* 한글/영문 키 높이 */
+  --khn: clamp(56px, 7.6dvh, 68px);     /* 숫자 키 높이 */
+  --kgap: 8px;
+  --kpad: 10px;
+  --kbar: 58px;
+  --kb-num-h: calc(var(--kbar) + var(--kpad) * 2 + var(--khn) * 4 + var(--kgap) * 3 + env(safe-area-inset-bottom));
+  --kb-text-h: calc(var(--kbar) + var(--kpad) * 2 + var(--kh) * 5 + var(--kgap) * 4 + env(safe-area-inset-bottom));
+}
+.kb { padding: 0 6px env(safe-area-inset-bottom); }
+.kb-label { font-size: 22px; }
+.kb-hide { font-size: 22px; padding: 11px 20px; border-radius: 14px; }
+.kb-pane-num { grid-auto-rows: var(--khn); gap: var(--kgap); }
+.kb-pane-num .kb-key { height: var(--khn); font-size: 32px; border-radius: 12px; }
+.kb-pane-num .kb-fn { font-size: 30px; }
+.kb-row { height: var(--kh); gap: 6px; }
+.kb-pane-text { gap: var(--kgap); }
+.kb-pane-text .kb-key { height: var(--kh); font-size: 27px; border-radius: 11px; }
+.kb-pane-text .kb-fn, .kb-pane-text .kb-done { font-size: 22px; }
+.kb-pane-text .kb-space { font-size: 20px; }

@@ -44,7 +44,7 @@
         </header>
 
         <div class="form-stack">
-          <input id="input-name" class="field" type="text" maxlength="15" placeholder="프로젝트명 입력 (최대 15자)" />
+          <input id="input-name" class="field" type="text" inputmode="none" readonly maxlength="15" placeholder="프로젝트명 입력 (최대 15자)" />
 
           <div class="date-row">
             <button id="btn-start-date" type="button" class="field date-btn">
@@ -75,27 +75,7 @@
           <input id="input-start-amt" class="field num-target" type="text" inputmode="none" readonly placeholder="시작 금액 입력 (원)" />
           <input id="input-target-amt" class="field num-target" type="text" inputmode="none" readonly placeholder="목표 금액 입력 (원)" />
 
-        <div id="numpad-create" class="numpad hidden">
-            <div class="numpad-bar">
-              <button type="button" id="btn-hide-numpad-create" class="numpad-hide-btn">자판 내리기</button>
-            </div>
-            <div class="numpad-grid">
-              <button type="button" class="pad-key" data-key="1">1</button>
-              <button type="button" class="pad-key" data-key="2">2</button>
-              <button type="button" class="pad-key" data-key="3">3</button>
-              <button type="button" class="pad-key" data-key="4">4</button>
-              <button type="button" class="pad-key" data-key="5">5</button>
-              <button type="button" class="pad-key" data-key="6">6</button>
-              <button type="button" class="pad-key" data-key="7">7</button>
-              <button type="button" class="pad-key" data-key="8">8</button>
-              <button type="button" class="pad-key" data-key="9">9</button>
-              <button type="button" class="pad-key" data-key="000">000</button>
-              <button type="button" class="pad-key" data-key="0">0</button>
-              <button type="button" class="pad-key pad-del" data-key="del">←</button>
-            </div>
-          </div>
-
-          <div id="plan-badge" class="plan-badge">시작·목표 금액을 입력하시면 플랜이 자동으로 설정됩니다.</div>
+        <div id="plan-badge" class="plan-badge">시작·목표 금액을 입력하시면 플랜이 자동으로 설정됩니다.</div>
           <div id="create-error" class="error-text"></div>
 
           <button id="btn-create-submit" class="btn-primary">시작하기</button>
@@ -170,21 +150,7 @@
             <button id="toggle-text" type="button" class="toggle-btn">메모</button>
           </div>
           <input id="entry-amount" class="field" type="text" inputmode="none" readonly placeholder="금액 입력 (원)" />
-          <div id="numpad-entry" class="numpad">
-            <button type="button" class="pad-key" data-key="1">1</button>
-            <button type="button" class="pad-key" data-key="2">2</button>
-            <button type="button" class="pad-key" data-key="3">3</button>
-            <button type="button" class="pad-key" data-key="4">4</button>
-            <button type="button" class="pad-key" data-key="5">5</button>
-            <button type="button" class="pad-key" data-key="6">6</button>
-            <button type="button" class="pad-key" data-key="7">7</button>
-            <button type="button" class="pad-key" data-key="8">8</button>
-            <button type="button" class="pad-key" data-key="9">9</button>
-            <button type="button" class="pad-key" data-key="000">000</button>
-            <button type="button" class="pad-key" data-key="0">0</button>
-            <button type="button" class="pad-key pad-del" data-key="del">←</button>
-          </div>
-          <input id="entry-memo" class="field hidden" type="text" maxlength="10" placeholder="메모 (최대 10자)" />
+          <input id="entry-memo" class="field hidden" type="text" inputmode="none" readonly maxlength="10" placeholder="메모 (최대 10자)" />
           <div id="entry-preview" class="entry-preview">금액: 0원 · 메모: -</div>
           <div class="modal-btns">
             <button id="entry-cancel" type="button" class="btn-outline">취소</button>
@@ -208,7 +174,7 @@
     <div id="name-modal" class="modal-backdrop hidden">
       <div class="dialog">
         <div id="name-modal-title" class="dialog-title">항목 이름</div>
-        <input id="name-modal-input" class="field" type="text" maxlength="20" placeholder="항목 이름 (최대 20자)" enterkeyhint="done" />
+        <input id="name-modal-input" class="field" type="text" inputmode="none" readonly maxlength="20" placeholder="항목 이름 (최대 20자)" />
         <div class="modal-btns">
           <button id="name-cancel" type="button" class="btn-outline">취소</button>
           <button id="name-confirm" type="button" class="btn-primary">확인</button>
@@ -236,6 +202,31 @@
           <button id="end-no" class="btn-outline">아니오</button>
           <button id="end-yes" class="btn-danger">예</button>
         </div>
+      </div>
+    </div>
+
+    <!-- 공용 자판: 숫자 / 한글 / 영문 (아래에서 올라옴) -->
+    <div id="kb" class="kb is-num" aria-hidden="true">
+      <div class="kb-bar">
+        <span id="kb-label" class="kb-label">숫자</span>
+        <button type="button" id="kb-hide" class="kb-hide" data-k="HIDE">자판 내리기 ▾</button>
+      </div>
+      <div class="kb-body">
+        <div id="kb-num" class="kb-pane kb-pane-num">
+          <button type="button" class="kb-key" data-k="1">1</button>
+          <button type="button" class="kb-key" data-k="2">2</button>
+          <button type="button" class="kb-key" data-k="3">3</button>
+          <button type="button" class="kb-key" data-k="4">4</button>
+          <button type="button" class="kb-key" data-k="5">5</button>
+          <button type="button" class="kb-key" data-k="6">6</button>
+          <button type="button" class="kb-key" data-k="7">7</button>
+          <button type="button" class="kb-key" data-k="8">8</button>
+          <button type="button" class="kb-key" data-k="9">9</button>
+          <button type="button" class="kb-key" data-k="000">000</button>
+          <button type="button" class="kb-key" data-k="0">0</button>
+          <button type="button" class="kb-key kb-fn" data-k="BKSP">←</button>
+        </div>
+        <div id="kb-text" class="kb-pane kb-pane-text"></div>
       </div>
     </div>
 

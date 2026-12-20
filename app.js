@@ -33,7 +33,6 @@ let draftStart = "";
 let draftEnd = "";
 let activeEntryCtx = null;
 let contextMenuCtx = null;
-let activeCreateAmtInput = null;
 
 function save() {
   localStorage.setItem(STORE_KEY, JSON.stringify(state));
@@ -94,6 +93,7 @@ function calcSums(proj) {
 }
 
 function goScreen(id) {
+  kbClose();
   document.querySelectorAll(".screen").forEach((s) => s.classList.remove("active"));
   document.getElementById(`screen-${id}`).classList.add("active");
   if (id === "home") renderHome();
@@ -171,13 +171,12 @@ document.getElementById("btn-go-create").onclick = () => {
   draftStart = "";
   draftEnd = "";
   pickingField = null;
-  activeCreateAmtInput = null;
+  kbClose();
   document.getElementById("input-name").value = "";
   document.getElementById("input-start-amt").value = "";
   document.getElementById("input-target-amt").value = "";
   document.getElementById("input-start-amt").classList.remove("active-input");
   document.getElementById("input-target-amt").classList.remove("active-input");
-  document.getElementById("numpad-create").classList.add("hidden");
   document.getElementById("text-start-date").textContent = "yyyy/mm/dd";
   document.getElementById("text-end-date").textContent = "yyyy/mm/dd";
   document.getElementById("create-error").textContent = "";
@@ -247,6 +246,7 @@ function updateDateBtnHighlight() {
 }
 
 function toggleCalendarField(field) {
+  kbClose();
   const drawer = document.getElementById("calendar-drawer");
   const isOpen = drawer.classList.contains("open");
   if (isOpen && pickingField === field) {
@@ -287,18 +287,15 @@ function updatePlanBadge() {
   }
 }
 
-function attachCreateAmountPad(inputId) {
-  const el = document.getElementById(inputId);
-  el.onclick = () => {
-    document.getElementById("input-start-amt").classList.remove("active-input");
-    document.getElementById("input-target-amt").classList.remove("active-input");
-    el.classList.add("active-input");
-    activeCreateAmtInput = el;
-    document.getElementById("numpad-create").classList.remove("hidden");
-  };
-}
-attachCreateAmountPad("input-start-amt");
-attachCreateAmountPad("input-target-amt");
+// 생성 화면 입력칸 → 공용 자판 연결
+["input-start-amt", "input-target-amt"].forEach((id) => {
+  const el = document.getElementById(id);
+  el.addEventListener("click", () => kbOpen(el, "num"));
+  el.addEventListener("input", updatePlanBadge);
+});
+document.getElementById("input-name").addEventListener("click", (e) => {
+  kbOpen(e.currentTarget, "text", { onDone: kbClose });
+});
 
 function applyPadKey(inputEl, key) {
   let raw = String(parseNum(inputEl.value) || "");
@@ -312,22 +309,6 @@ function applyPadKey(inputEl, key) {
   const num = Number(raw.slice(0, 12)) || 0;
   inputEl.value = num ? num.toLocaleString() : "";
 }
-
-document.querySelectorAll("#numpad-create .pad-key").forEach((btn) => {
-  btn.addEventListener("pointerdown", (e) => {
-    e.preventDefault();
-    if (!activeCreateAmtInput) return;
-    applyPadKey(activeCreateAmtInput, btn.dataset.key);
-    updatePlanBadge();
-  });
-});
-document.getElementById("btn-hide-numpad-create").addEventListener("pointerdown", (e) => {
-  e.preventDefault();
-  activeCreateAmtInput = null;
-  document.getElementById("input-start-amt").classList.remove("active-input");
-  document.getElementById("input-target-amt").classList.remove("active-input");
-  document.getElementById("numpad-create").classList.add("hidden");
-});
 
 
 function markInvalid(el) {
@@ -594,12 +575,12 @@ function askName(title, initial, cb) {
   const input = document.getElementById("name-modal-input");
   input.value = initial || "";
   document.getElementById("name-modal").classList.remove("hidden");
-  syncViewport();
-  setTimeout(() => { input.focus(); input.select(); }, 60);
+  // 기존 이름이 있으면 처음 누르는 키가 전체를 대체 (예전 '전체 선택' 동작과 동일)
+  kbOpen(input, "text", { onDone: () => document.getElementById("name-confirm").click(), selectAll: !!initial });
 }
 function closeNameModal() {
+  kbClose();
   document.getElementById("name-modal").classList.add("hidden");
-  document.getElementById("name-modal-input").blur();
   nameCb = null;
 }
 document.getElementById("name-cancel").onclick = closeNameModal;
@@ -610,9 +591,6 @@ document.getElementById("name-confirm").onclick = () => {
   closeNameModal();
   if (cb) cb(v);
 };
-document.getElementById("name-modal-input").addEventListener("keydown", (e) => {
-  if (e.key === "Enter") { e.preventDefault(); document.getElementById("name-confirm").click(); }
-});
 
 // 키보드가 올라와도 모달이 가려지지 않게 '보이는 영역'에 맞추기
 function syncViewport() {
@@ -645,10 +623,14 @@ function setEntryMode(mode) {
   document.getElementById("toggle-num").classList.toggle("active", isNum);
   document.getElementById("toggle-text").classList.toggle("active", !isNum);
   document.getElementById("entry-amount").classList.toggle("hidden", !isNum);
-  document.getElementById("numpad-entry").classList.toggle("hidden", !isNum);
   document.getElementById("entry-memo").classList.toggle("hidden", isNum);
-  // 메모 칸은 자동으로 포커스하지 않음 (눌렀을 때 화면이 확대/이동되는 것 방지)
-  if (isNum) document.getElementById("entry-memo").blur();
+  // 숫자 ↔ 메모 전환 시에도 자판은 내려가지 않고 그대로 유지된 채 종류만 바뀜
+  const t = getEntryTarget();
+  const modalOpen = !document.getElementById("entry-modal").classList.contains("hidden");
+  if (modalOpen && t && !t.proj.ended) {
+    if (isNum) kbOpen(document.getElementById("entry-amount"), "num");
+    else kbOpen(document.getElementById("entry-memo"), "text", { onDone: kbClose });
+  }
 }
 
 function updateEntryPreview() {
@@ -729,7 +711,7 @@ function openEntryModal(groupId, itemId) {
 }
 
 function closeEntryModal() {
-  document.getElementById("entry-memo").blur();
+  kbClose();
   document.getElementById("entry-modal").classList.add("hidden");
 }
 
@@ -741,14 +723,9 @@ document.getElementById("entry-new-btn").onclick = () => {
 document.getElementById("toggle-num").onclick = () => setEntryMode("num");
 document.getElementById("toggle-text").onclick = () => setEntryMode("text");
 
-document.querySelectorAll("#numpad-entry .pad-key").forEach((btn) => {
-  btn.addEventListener("pointerdown", (e) => {
-    e.preventDefault();
-    applyPadKey(document.getElementById("entry-amount"), btn.dataset.key);
-    updateEntryPreview();
-  });
-});
-
+document.getElementById("entry-amount").addEventListener("click", () => kbOpen(document.getElementById("entry-amount"), "num"));
+document.getElementById("entry-amount").addEventListener("input", updateEntryPreview);
+document.getElementById("entry-memo").addEventListener("click", () => kbOpen(document.getElementById("entry-memo"), "text", { onDone: kbClose }));
 document.getElementById("entry-memo").addEventListener("input", updateEntryPreview);
 
 document.getElementById("entry-cancel").onclick = closeEntryModal;
@@ -786,6 +763,222 @@ document.getElementById("entry-confirm").onclick = () => {
 document.querySelectorAll(".btn-back").forEach((btn) => {
   btn.onclick = () => goScreen(btn.dataset.go);
 });
+
+
+/* ============================================================
+   공용 자판: 숫자 / 한글(두벌식) / 영문
+   모든 입력칸이 같은 자판을 쓰고, 아래에서 위로 올라옵니다.
+   ============================================================ */
+const kbEl = document.getElementById("kb");
+const kb = { target: null, mode: "num", lang: "ko", shift: false, composing: false, onDone: null, replaceNext: false };
+
+// ---- 한글 조합 ----
+const CHO = [..."ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ"];
+const JUNG = [..."ㅏㅐㅑㅒㅓㅔㅕㅖㅗㅘㅙㅚㅛㅜㅝㅞㅟㅠㅡㅢㅣ"];
+const JONG = ["", "ㄱ", "ㄲ", "ㄳ", "ㄴ", "ㄵ", "ㄶ", "ㄷ", "ㄹ", "ㄺ", "ㄻ", "ㄼ", "ㄽ", "ㄾ", "ㄿ", "ㅀ", "ㅁ", "ㅂ", "ㅄ", "ㅅ", "ㅆ", "ㅇ", "ㅈ", "ㅊ", "ㅋ", "ㅌ", "ㅍ", "ㅎ"];
+const VOWEL_COMBO = { "ㅗㅏ": "ㅘ", "ㅗㅐ": "ㅙ", "ㅗㅣ": "ㅚ", "ㅜㅓ": "ㅝ", "ㅜㅔ": "ㅞ", "ㅜㅣ": "ㅟ", "ㅡㅣ": "ㅢ" };
+const VOWEL_SPLIT = { "ㅘ": "ㅗ", "ㅙ": "ㅗ", "ㅚ": "ㅗ", "ㅝ": "ㅜ", "ㅞ": "ㅜ", "ㅟ": "ㅜ", "ㅢ": "ㅡ" };
+const JONG_COMBO = { "ㄱㅅ": "ㄳ", "ㄴㅈ": "ㄵ", "ㄴㅎ": "ㄶ", "ㄹㄱ": "ㄺ", "ㄹㅁ": "ㄻ", "ㄹㅂ": "ㄼ", "ㄹㅅ": "ㄽ", "ㄹㅌ": "ㄾ", "ㄹㅍ": "ㄿ", "ㄹㅎ": "ㅀ", "ㅂㅅ": "ㅄ" };
+const JONG_SPLIT = { "ㄳ": ["ㄱ", "ㅅ"], "ㄵ": ["ㄴ", "ㅈ"], "ㄶ": ["ㄴ", "ㅎ"], "ㄺ": ["ㄹ", "ㄱ"], "ㄻ": ["ㄹ", "ㅁ"], "ㄼ": ["ㄹ", "ㅂ"], "ㄽ": ["ㄹ", "ㅅ"], "ㄾ": ["ㄹ", "ㅌ"], "ㄿ": ["ㄹ", "ㅍ"], "ㅀ": ["ㄹ", "ㅎ"], "ㅄ": ["ㅂ", "ㅅ"] };
+const KO_SHIFT = { "ㅂ": "ㅃ", "ㅈ": "ㅉ", "ㄷ": "ㄸ", "ㄱ": "ㄲ", "ㅅ": "ㅆ", "ㅐ": "ㅒ", "ㅔ": "ㅖ" };
+
+const isSyl = (ch) => !!ch && ch >= "가" && ch <= "힣";
+const isVowelJamo = (c) => JUNG.includes(c);
+const isConsJamo = (c) => c >= "ㄱ" && c <= "ㅎ";
+const isJamo = (c) => isVowelJamo(c) || isConsJamo(c);
+const mkSyl = (cho, jung, jong) =>
+  String.fromCharCode(0xac00 + (CHO.indexOf(cho) * 21 + JUNG.indexOf(jung)) * 28 + JONG.indexOf(jong));
+function decompose(ch) {
+  const code = ch.charCodeAt(0) - 0xac00;
+  return { cho: CHO[Math.floor(code / 588)], jung: JUNG[Math.floor((code % 588) / 28)], jong: JONG[code % 28] };
+}
+
+function composeJamo(v, c) {
+  const last = v.slice(-1);
+  const head = v.slice(0, -1);
+  if (isConsJamo(c)) {
+    if (isSyl(last)) {
+      const d = decompose(last);
+      if (d.jong === "") {
+        if (JONG.includes(c)) return head + mkSyl(d.cho, d.jung, c);
+      } else {
+        const combo = JONG_COMBO[d.jong + c];
+        if (combo) return head + mkSyl(d.cho, d.jung, combo);
+      }
+    }
+    return v + c;
+  }
+  // 모음
+  if (isSyl(last)) {
+    const d = decompose(last);
+    if (d.jong === "") {
+      const cv = VOWEL_COMBO[d.jung + c];
+      return cv ? head + mkSyl(d.cho, cv, "") : v + c;
+    }
+    let keep = "";
+    let move = d.jong;
+    const sp = JONG_SPLIT[d.jong];
+    if (sp) { keep = sp[0]; move = sp[1]; }
+    return head + mkSyl(d.cho, d.jung, keep) + mkSyl(move, c, "");
+  }
+  if (isConsJamo(last) && CHO.includes(last)) return head + mkSyl(last, c, "");
+  if (isVowelJamo(last) && VOWEL_COMBO[last + c]) return head + VOWEL_COMBO[last + c];
+  return v + c;
+}
+
+function backspaceHangul(v) {
+  if (!v) return v;
+  const last = v.slice(-1);
+  const head = v.slice(0, -1);
+  if (isSyl(last)) {
+    const d = decompose(last);
+    if (d.jong) {
+      const sp = JONG_SPLIT[d.jong];
+      return head + mkSyl(d.cho, d.jung, sp ? sp[0] : "");
+    }
+    if (VOWEL_SPLIT[d.jung]) return head + mkSyl(d.cho, VOWEL_SPLIT[d.jung], "");
+    return head + d.cho;
+  }
+  if (VOWEL_SPLIT[last]) return head + VOWEL_SPLIT[last];
+  return head;
+}
+
+// ---- 자판 그리기 (한글/영문) ----
+const KB_ROWS = {
+  en: ["qwertyuiop", "asdfghjkl", "zxcvbnm"],
+  ko: ["ㅂㅈㄷㄱㅅㅛㅕㅑㅐㅔ", "ㅁㄴㅇㄹㅎㅗㅓㅏㅣ", "ㅋㅌㅊㅍㅠㅜㅡ"]
+};
+
+function renderTextKeys() {
+  const rows = KB_ROWS[kb.lang];
+  const label = (ch) => {
+    if (kb.lang === "en") return kb.shift ? ch.toUpperCase() : ch;
+    return kb.shift && KO_SHIFT[ch] ? KO_SHIFT[ch] : ch;
+  };
+  const key = (ch, extra = "") => `<button type="button" class="kb-key ${extra}" data-k="${ch}">${ch}</button>`;
+  const fn = (k, text, flex, extra = "") => `<button type="button" class="kb-key kb-fn ${extra}" style="flex:${flex}" data-k="${k}">${text}</button>`;
+  const spacer = `<span class="kb-spacer"></span>`;
+
+  const digits = [..."1234567890"].map((d) => key(d)).join("");
+  const r1 = [...rows[0]].map((c) => key(label(c))).join("");
+  const r2 = spacer + [...rows[1]].map((c) => key(label(c))).join("") + spacer;
+  const r3 = fn("SHIFT", "⇧", 1.5, kb.shift ? "on" : "") + [...rows[2]].map((c) => key(label(c))).join("") + fn("BKSP", "←", 1.5);
+  const r4 = fn("LANG", kb.lang === "ko" ? "한/영" : "영/한", 1.6) + key(",", "kb-sm") +
+    `<button type="button" class="kb-key kb-space" style="flex:4" data-k="SPACE">띄어쓰기</button>` +
+    key(".", "kb-sm") + fn("DONE", "완료", 1.8, "kb-done");
+
+  document.getElementById("kb-text").innerHTML =
+    [digits, r1, r2, r3, r4].map((r) => `<div class="kb-row">${r}</div>`).join("");
+  document.getElementById("kb-label").textContent = kb.lang === "ko" ? "한글" : "영문";
+}
+
+// ---- 열기/닫기 ----
+function kbSetTarget(el) {
+  if (kb.target && kb.target !== el) kb.target.classList.remove("active-input", "kb-selected");
+  kb.target = el;
+  if (el) el.classList.add("active-input");
+}
+
+function kbOpen(el, mode, opts = {}) {
+  const changed = kb.target !== el;
+  kbSetTarget(el);
+  kb.mode = mode;
+  kb.onDone = opts.onDone || null;
+  kb.composing = false;
+  kb.shift = false;
+  kb.replaceNext = !!opts.selectAll && !!el.value;
+  el.classList.toggle("kb-selected", kb.replaceNext);
+
+  const isNum = mode === "num";
+  kbEl.classList.toggle("is-num", isNum);
+  document.body.classList.toggle("kb-mode-num", isNum);
+  document.body.classList.toggle("kb-mode-text", !isNum);
+  if (isNum) document.getElementById("kb-label").textContent = "숫자";
+  else renderTextKeys();
+
+  document.body.classList.add("kb-open");
+  kbEl.classList.add("open");
+  kbEl.setAttribute("aria-hidden", "false");
+
+  // 생성 화면: 선택한 칸이 자판에 가려지지 않게 스크롤
+  if (el.closest("#screen-create") && changed) {
+    setTimeout(() => el.scrollIntoView({ block: "center", behavior: "smooth" }), 280);
+  }
+}
+
+function kbClose() {
+  if (kb.target) kb.target.classList.remove("active-input", "kb-selected");
+  kb.target = null;
+  kb.onDone = null;
+  kb.composing = false;
+  kb.shift = false;
+  document.body.classList.remove("kb-open");
+  kbEl.classList.remove("open");
+  kbEl.setAttribute("aria-hidden", "true");
+}
+
+// ---- 키 입력 ----
+function kbFire(el) {
+  el.dispatchEvent(new Event("input", { bubbles: true }));
+}
+
+function kbPress(k) {
+  const el = kb.target;
+  if (!el) return;
+
+  if (k === "HIDE") { kbClose(); return; }
+  if (k === "DONE") { const cb = kb.onDone; if (cb) cb(); else kbClose(); return; }
+  if (k === "SHIFT") { kb.shift = !kb.shift; renderTextKeys(); return; }
+  if (k === "LANG") { kb.lang = kb.lang === "ko" ? "en" : "ko"; kb.composing = false; kb.shift = false; renderTextKeys(); return; }
+
+  // 숫자 칸
+  if (kb.mode === "num") {
+    applyPadKey(el, k === "BKSP" ? "del" : k);
+    kbFire(el);
+    return;
+  }
+
+  // 글자 칸
+  const max = el.maxLength > 0 ? el.maxLength : Infinity;
+  let v = el.value;
+  if (kb.replaceNext) { v = ""; kb.replaceNext = false; el.classList.remove("kb-selected"); if (k === "BKSP") { el.value = ""; kbFire(el); return; } }
+
+  if (k === "BKSP") {
+    v = backspaceHangul(v);
+    el.value = v;
+    const last = v.slice(-1);
+    kb.composing = isSyl(last) || isJamo(last);
+    kbFire(el);
+    return;
+  }
+
+  const c = k === "SPACE" ? " " : k;
+  let nv;
+  if (kb.composing && isJamo(c)) nv = composeJamo(v, c);
+  else nv = v + c;
+  if (nv.length > max) return;
+  el.value = nv;
+  kb.composing = isJamo(c);
+  if (kb.shift) { kb.shift = false; renderTextKeys(); }
+  kbFire(el);
+}
+
+// 손가락이 닿는 순간 입력 (포커스 이동/확대 방지), 지우기는 꾹 누르면 연속 삭제
+let kbRepeat = null;
+function kbStopRepeat() { clearTimeout(kbRepeat); clearInterval(kbRepeat); kbRepeat = null; }
+kbEl.addEventListener("pointerdown", (e) => {
+  const btn = e.target.closest("[data-k]");
+  if (!btn) return;
+  e.preventDefault();
+  const k = btn.dataset.k;
+  kbPress(k);
+  if (k === "BKSP") {
+    kbStopRepeat();
+    kbRepeat = setTimeout(() => { kbRepeat = setInterval(() => kbPress("BKSP"), 70); }, 420);
+  }
+});
+["pointerup", "pointercancel", "pointerleave"].forEach((ev) => kbEl.addEventListener(ev, kbStopRepeat));
+kbEl.addEventListener("contextmenu", (e) => e.preventDefault());
 
 setTimeout(() => {
   document.getElementById("splash").classList.add("hidden");

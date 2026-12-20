@@ -14,7 +14,7 @@ function makeInitialCategories() {
   const mk = (arr) => arr.map((g) => ({
     id: crypto.randomUUID(),
     group: g.group,
-    items: g.items.map((name) => ({ id: crypto.randomUUID(), name, entries: [] }))
+    items: g.items.map((name) => ({ id: crypto.randomUUID(), name, entries: [], ...(name === "식비" ? { meal: true } : {}) }))
   }));
   return { income: mk(DEFAULT_CATEGORIES.income), expense: mk(DEFAULT_CATEGORIES.expense) };
 }
@@ -48,6 +48,10 @@ function save() {
   projs.forEach((p) => {
     const ex = p.categories && p.categories.expense;
     if (!ex) return;
+    // 이름을 바꿔도 '끼니당 평균'이 유지되도록 기존 '식비' 항목에 표시를 달아 둠
+    ex.forEach((g) => g.items.forEach((it) => {
+      if (it.name === "식비" && it.meal === undefined) { it.meal = true; changed = true; }
+    }));
     const iFix = ex.findIndex((g) => g.group === "고정지출");
     const iDay = ex.findIndex((g) => g.group === "일상지출");
     if (iFix >= 0 && iDay >= 0 && iFix < iDay) {
@@ -622,6 +626,16 @@ function renderCategory() {
         });
       }
       gEl.appendChild(row);
+
+      // 식비: 끼니당 평균 (내역 1건 = 1끼 기준)
+      if (currentCatType === "expense" && (item.meal || item.name === "식비")) {
+        const n = item.entries.length;
+        const avg = n ? Math.round(sum / n) : 0;
+        const sub = document.createElement("div");
+        sub.className = "cat-sub-row";
+        sub.innerHTML = `<span>끼니당 평균 식비</span><span class="cat-sub-val">${n ? `${fmtWon(avg)} (${n}끼)` : "기록 없음"}</span>`;
+        gEl.appendChild(sub);
+      }
     });
 
     if (!proj.ended) {
@@ -863,11 +877,13 @@ document.getElementById("entry-amount").addEventListener("input", updateEntryPre
 document.getElementById("entry-memo").addEventListener("click", () => kbOpen(document.getElementById("entry-memo"), "text", { onDone: entryConfirm }));
 document.getElementById("entry-memo").addEventListener("input", updateEntryPreview);
 
-// 완료 키 = 저장. 저장 후에도 창은 유지(다음 내역 입력), 빈 상태에서 완료를 누르면 닫힘
+// 완료 키: 숫자 입력 중이면 메모로 넘어가고, 메모 입력 중이면 저장하고 창을 닫음
+//  (아무것도 입력하지 않은 상태에서 완료를 누르면 그냥 닫힘)
 function entryConfirm() {
   const t = getEntryTarget();
   if (!t || t.proj.ended) { closeEntryModal(); return; }
   const { item } = t;
+  const inNum = document.getElementById("toggle-num").classList.contains("active");
   const amt = parseNum(document.getElementById("entry-amount").value);
   const memo = document.getElementById("entry-memo").value.trim().slice(0, 10);
   const editing = !!activeEntryCtx.entryId;
@@ -879,6 +895,12 @@ function entryConfirm() {
     return;
   }
 
+  if (inNum) {            // 금액 입력 끝 → 메모 입력으로 자동 전환
+    setEntryMode("text");
+    return;
+  }
+
+  // 메모 입력 끝 → 저장하고 닫기
   if (editing) {
     const target = item.entries.find((e) => e.id === activeEntryCtx.entryId);
     if (target) { target.amount = amt; target.memo = memo; }
@@ -887,9 +909,7 @@ function entryConfirm() {
   }
   save();
   renderCategory();
-  activeEntryCtx.entryId = null;
-  resetEntryForm();
-  renderEntryHistory();
+  closeEntryModal();
   showToast(editing ? "수정했어요." : "저장했어요.");
 }
 

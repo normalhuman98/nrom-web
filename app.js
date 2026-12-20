@@ -813,6 +813,51 @@ function resetEntryForm() {
   setEntryMode("num");
 }
 
+// ---- 내역 삭제 팝업: 삭제 / 닫기 ----
+let pendingEntryDel = null;
+
+function askDeleteEntry(entryId) {
+  const t = getEntryTarget();
+  if (!t || t.proj.ended) return;
+  const e = t.item.entries.find((x) => x.id === entryId);
+  if (!e) return;
+  pendingEntryDel = entryId;
+  kbClose();   // 팝업이 자판에 가려지지 않게 잠시 내림
+  document.getElementById("entry-del-title").textContent =
+    `${fmtWon(e.amount)}${e.memo ? ` · ${e.memo}` : ""} (${fmtYYMMDD(e.date)})`;
+  document.getElementById("entry-del-modal").classList.remove("hidden");
+}
+
+function closeEntryDelPopup() {
+  pendingEntryDel = null;
+  document.getElementById("entry-del-modal").classList.add("hidden");
+  // 닫으면 자판을 다시 올려 입력을 이어가게 함
+  const t = getEntryTarget();
+  const modalOpen = !document.getElementById("entry-modal").classList.contains("hidden");
+  if (modalOpen && t && !t.proj.ended) {
+    setEntryMode(document.getElementById("toggle-num").classList.contains("active") ? "num" : "text");
+  }
+}
+
+document.getElementById("entry-del-no").onclick = closeEntryDelPopup;
+document.getElementById("entry-del-modal").addEventListener("click", (e) => {
+  if (e.target.id === "entry-del-modal") closeEntryDelPopup();
+});
+document.getElementById("entry-del-yes").onclick = () => {
+  const id = pendingEntryDel;
+  const t = getEntryTarget();
+  if (id && t && !t.proj.ended) {
+    t.item.entries = t.item.entries.filter((e) => e.id !== id);
+    save();
+    renderCategory();
+    // 지우려는 내역을 수정하던 중이었다면 입력칸도 초기화
+    if (activeEntryCtx.entryId === id) resetEntryForm();
+    renderEntryHistory();
+    showToast("삭제했어요.");
+  }
+  closeEntryDelPopup();
+};
+
 function renderEntryHistory() {
   const t = getEntryTarget();
   if (!t) return;
@@ -831,6 +876,7 @@ function renderEntryHistory() {
 
   hList.querySelectorAll(".history-item").forEach((el) => {
     el.onclick = () => {
+      if (Date.now() - (el._lpAt || 0) < 800) return;
       if (proj.ended) return showToast("종료된 프로젝트는 수정할 수 없습니다.");
       const target = item.entries.find((e) => e.id === el.dataset.eid);
       if (!target) return;
@@ -840,6 +886,7 @@ function renderEntryHistory() {
       updateEntryPreview();
       setEntryMode("num");
     };
+    if (!proj.ended) bindLongPress(el, () => askDeleteEntry(el.dataset.eid));
   });
   setEditingEntry(activeEntryCtx.entryId);
   hList.scrollTop = hList.scrollHeight;
